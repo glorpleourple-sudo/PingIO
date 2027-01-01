@@ -94,6 +94,11 @@ pre{margin:8px 0;padding:10px 12px;overflow-x:auto;background:#080808;border:1px
 .md li{margin:3px 0}
 .md code{padding:1px 5px;background:var(--hi);border-radius:5px;font:13px ui-monospace,Menlo,monospace}
 .md a{color:#8ab4ff}
+.tbl{overflow-x:auto;margin:10px 0;border:1px solid var(--line);border-radius:12px}
+.md table{width:100%;border-collapse:collapse;font-size:14px}
+.md th,.md td{padding:8px 12px;text-align:left;vertical-align:top;min-width:90px;border-bottom:1px solid var(--line)}
+.md th{background:var(--hi);font-weight:600}
+.md tr:last-child td{border-bottom:0}
 .card{display:flex;align-items:center;gap:14px;width:min(360px,100%);margin-top:10px;padding:12px 14px;background:var(--card);border:1px solid var(--line);border-radius:18px;text-align:left;white-space:normal}
 .card:hover{background:var(--hi)}
 .card .i{width:42px;height:42px;padding:10px;background:var(--hi);border-radius:12px;color:var(--dim)}
@@ -139,6 +144,9 @@ dialog textarea{display:block;width:100%;margin-top:4px;padding:8px 10px;backgro
 #preview iframe{display:block;width:100%;height:70vh;border:0;border-radius:10px;background:#fff;margin-bottom:10px}
 .mem{display:flex;align-items:center;gap:8px;margin-top:6px;font-size:13px;overflow-wrap:anywhere}
 .mem span{flex:1;min-width:0}
+.icon.x{width:30px;height:30px;padding:0;border:0;background:none}
+.icon.x:hover{background:var(--hi)}
+.x .i{width:16px;height:16px;rotate:45deg}
 .map{display:block;width:min(260px,100%);margin:8px 0;color:inherit;text-decoration:none;font-size:13px}
 .mapbox{display:block;position:relative;aspect-ratio:1;border-radius:20px;overflow:hidden;border:1px solid var(--line);background:var(--card)}
 .mapbox iframe{width:100%;height:100%;border:0;pointer-events:none}
@@ -241,6 +249,7 @@ async function gemini(input,opts={}){
   return{text};
 }
 const jobs=new Map();
+const MAX_ROUNDS=8; // most times PingIO can message itself in a row
 const $=id=>document.getElementById(id),log=$('log'),box=$('box'),send=$('send');
 const KEY='exuberant';
 let data={chats:[],name:'',len:'normal'},chat=null,sample=null,file=null;
@@ -270,7 +279,7 @@ function translate(){
 }
 function drawMem(){
   $('mem').textContent='';const all=(data.notes||'').split('\n').filter(Boolean);
-  all.forEach(x=>{const row=el('div','mem',''),b=el('button','icon x','✕');b.type='button';b.setAttribute('aria-label','Delete memory: '+x);b.onclick=()=>forgetOne(x);row.append(el('span','',x),b);$('mem').append(row)});
+  all.forEach(x=>{const row=el('div','mem',''),b=el('button','icon x','');b.innerHTML='<svg class="i"><use href="#plusi"/></svg>';b.type='button';b.setAttribute('aria-label','Delete memory: '+x);b.onclick=()=>forgetOne(x);row.append(el('span','',x),b);$('mem').append(row)});
 }
 function forgetOne(x){data.notes=(data.notes||'').split('\n').filter(n=>n&&n!==x).join('\n');drawMem();save()}
 function add(cls,text){const d=el('div','msg '+cls,text);log.append(d);log.scrollTop=log.scrollHeight;return d}
@@ -283,11 +292,50 @@ const MOODS={
   surprised:[[15,21,5,7],[31,17,5,7],'M40 38C48 38 50 52 40 53C30 53 32 38 40 38'],
   confused:[[15,23,3.8,5.8],[31,19,3.8,5.8],'M20 49Q28 40 35 47T50 38']
 };
+// Every mouth becomes two curves (14 numbers), so any face can morph into any other
+const MOUTHS={};
+for(const[name,[,,d]]of Object.entries(MOODS)){
+  let n=d.match(/[\d.]+/g).map(Number);
+  if(name==='confused')n=[20,49,25.33,43,30.33,42.33,35,47,39.67,51.67,44.67,48.67,50,38];
+  else if(n.length===8){ // split one curve into two halves
+    const mid=(a,b)=>[(a[0]+b[0])/2,(a[1]+b[1])/2];
+    const[a,b,c,e]=[0,2,4,6].map(i=>[n[i],n[i+1]]),ab=mid(a,b),bc=mid(b,c),ce=mid(c,e),x=mid(ab,bc),y=mid(bc,ce);
+    n=[a,ab,x,mid(x,y),y,ce,e].flat();
+  }
+  MOUTHS[name]=n;
+}
+function draw(face,v){
+  face.now=v;
+  face.querySelectorAll('.eye').forEach((e,i)=>['cx','cy','rx','ry'].forEach((a,k)=>e.setAttribute(a,v[i*4+k])));
+  const m=v.slice(8);
+  face.querySelector('.mouth').setAttribute('d','M'+m.slice(0,2)+'C'+m.slice(2,8)+'C'+m.slice(8));
+}
 function setMood(face,mood){
-  const[l,r,m]=MOODS[mood]||MOODS.neutral;
-  face.querySelectorAll('.eye').forEach((e,i)=>['cx','cy','rx','ry'].forEach((a,k)=>e.setAttribute(a,(i?r:l)[k])));
-  face.querySelector('.mouth').setAttribute('d',m);
+  if(!MOODS[mood])mood='neutral';
+  const to=[...MOODS[mood][0],...MOODS[mood][1],...MOUTHS[mood]],from=face.now,start=performance.now();
   face.setAttribute('data-mood',mood);
+  cancelAnimationFrame(face.frame);
+  if(!from||calm())return draw(face,to);
+  const step=t=>{
+    const k=Math.min(1,Math.max(0,(t-start)/500)),e=k<.5?4*k*k*k:1-(2-2*k)**3/2;
+    draw(face,from.map((x,i)=>+(x+(to[i]-x)*e).toFixed(2)));
+    if(k<1)face.frame=requestAnimationFrame(step);
+  };
+  face.frame=requestAnimationFrame(step);
+}
+// Shows values one at a time, each staying on screen for a moment
+const HOLD=900;
+function linger(node,value,apply){
+  const q=node.pace||(node.pace={list:[],last:null,busy:false});
+  const key=JSON.stringify(value);
+  if(key===q.last)return;
+  q.last=key;q.list.push(value);
+  const next=()=>{
+    q.busy=q.list.length>0;
+    if(!q.busy)return;
+    apply(q.list.shift());setTimeout(next,HOLD);
+  };
+  if(!q.busy)next();
 }
 function react(node,emoji){
   if(!node||!emoji)return;
@@ -376,14 +424,14 @@ function addLists(found){
     for(const t of items)if(!list.some(x=>x.t.toLowerCase()===t.toLowerCase()))list.push({t,d:false});
   }
   save();
-  return found.map(f=>Object.keys(data.lists).find(k=>k.toLowerCase()===f.name.toLowerCase()));
+  return[...new Set(found.map(f=>Object.keys(data.lists).find(k=>k.toLowerCase()===f.name.toLowerCase())))];
 }
 function listCard(name,box){
   box=box||el('div','lst','');box.dataset.list=name;box.textContent='';box.append(el('b','',name));
   const items=data.lists?.[name]||[];
   const redraw=()=>{save();document.querySelectorAll('.lst').forEach(n=>{if(n.dataset.list===name)listCard(name,n)})};
   items.forEach((x,i)=>{
-    const row=el('div','mem',''),lab=el('label','',''),c=el('input','',''),del=el('button','icon x','✕');
+    const row=el('div','mem',''),lab=el('label','',''),c=el('input','',''),del=el('button','icon x','');del.innerHTML='<svg class="i"><use href="#plusi"/></svg>';
     c.type='checkbox';c.checked=x.d;c.onchange=()=>{x.d=c.checked;redraw()};
     del.type='button';del.setAttribute('aria-label','Remove '+x.t);del.onclick=()=>{items.splice(i,1);if(!items.length)delete data.lists[name];redraw()};
     lab.append(c,el('span','',x.t));row.append(lab,del);box.append(row);
@@ -431,12 +479,13 @@ function parse(t){
     .replace(/^\(Buttons:[ \t]*(.+)\)[ \t]*$\n?/gm,(m,x)=>{buttons=x.split('|').map(v=>v.trim().slice(0,40)).filter(Boolean).slice(0,4);return''});
   const notes=[];let check=false;
   t=t.replace(/^\(Remember:[ \t]*(.+)\)[ \t]*$\n?/gm,(m,x)=>{notes.push(x.trim().slice(0,200));return''}).replace(/^\(Check notes\)[ \t]*$\n?/gim,()=>{check=true;return''});
-  const steps=[];let prog=null,mood=null,emoji=null;
+  const steps=[],moods=[];let prog=null,mood=null,emoji=null,next=null;
+  t=t.replace(/^\(Continue:[ \t]*(.+)\)[ \t]*$\n?/gm,(m,x)=>{next=x.trim().slice(0,300);return''});
   t=t.replace(/^\(Reply to:.*\)[ \t]*$\n?/gm,'');
-  let body=t.replace(/^\(React:[ \t]*([^)\n]{1,8}?)[ \t]*\)[ \t]*\n?/gm,(m,x)=>{if(/\p{Extended_Pictographic}/u.test(x))emoji=x;return''}).replace(/^\(Face:[ \t]*([A-Za-z]+)[ \t]*\)[ \t]*\n?/gm,(m,x)=>{x=x.toLowerCase();if(Object.hasOwn(MOODS,x))mood=x;return''}).replace(/^\(Status:[ \t]*(.*)\)[ \t]*$\n?/gm,(m,x)=>{steps.push(x);return''}).replace(/^\(Progress:[ \t]*(.*)\)[ \t]*$\n?/gm,(m,x)=>{const a=x.split('|').map(v=>v.trim()).filter(Boolean);if(a.length>1)prog={title:a[0],items:a.slice(1),done:[]};return''}).trimStart();
+  let body=t.replace(/^\(React:[ \t]*([^)\n]{1,8}?)[ \t]*\)[ \t]*\n?/gm,(m,x)=>{if(/\p{Extended_Pictographic}/u.test(x))emoji=x;return''}).replace(/^\(Face:[ \t]*([A-Za-z]+)[ \t]*\)[ \t]*\n?/gm,(m,x)=>{x=x.toLowerCase();if(Object.hasOwn(MOODS,x)){mood=x;moods.push(x)}return''}).replace(/^\(Status:[ \t]*(.*)\)[ \t]*$\n?/gm,(m,x)=>{steps.push(x);return''}).replace(/^\(Progress:[ \t]*(.*)\)[ \t]*$\n?/gm,(m,x)=>{const a=x.split('|').map(v=>v.trim()).filter(Boolean);if(a.length>1)prog={title:a[0],items:a.slice(1),done:[]};return''}).trimStart();
   const last=body.slice(body.lastIndexOf('\n')+1);
-  if(last&&['(Status:','(Progress:','(Face:','(React:','(Remember:','(Check notes','(Forget:','(Check time','(Search chats:','(File:','(Buttons:','(Calculate:','(Link:','(Map:','(List:','(Check lists','(Reply to:','(Next message'].some(k=>k.startsWith(last)||last.startsWith(k)))body=body.slice(0,-last.length);
-  return{steps,body,prog,mood,emoji,notes,check,forgets,time,search,file,buttons,links,calc,maps,lists,showLists};
+  if(last&&['(Status:','(Progress:','(Face:','(React:','(Remember:','(Check notes','(Forget:','(Check time','(Search chats:','(File:','(Buttons:','(Calculate:','(Link:','(Map:','(List:','(Check lists','(Continue:','(Reply to:','(Next message'].some(k=>k.startsWith(last)||last.startsWith(k)))body=body.slice(0,-last.length);
+  return{moods,next,steps,body,prog,mood,emoji,notes,check,forgets,time,search,file,buttons,links,calc,maps,lists,showLists};
 }
 function fmt(text){
   const esc=t=>t.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
@@ -446,8 +495,18 @@ function fmt(text){
 ).join('');
   let html='',list='';
   const close=()=>{if(list)html+='</'+list+'>';list=''};
-  for(const line of text.split('\n')){
-    let m;
+  const lines=text.split('\n');
+  const cells=l=>l.trim().replace(/^\||\|$/g,'').split(/(?<!\\)\|/).map(x=>x.trim().replace(/\\\|/g,'|'));
+  const row=(tag,c,n)=>'<tr>'+Array.from({length:n},(_,k)=>'<'+tag+'>'+inline(c[k]||'')+'</'+tag+'>').join('')+'</tr>';
+  for(let i=0;i<lines.length;i++){
+    const line=lines[i];let m;
+    // A table is a header row followed by a row of dashes
+    if(line.includes('|')&&/^[\s|:-]*-[\s|:-]*$/.test(lines[i+1]||'')&&lines[i+1].includes('|')){
+      close();const head=cells(line),n=head.length;
+      html+='<div class="tbl"><table><thead>'+row('th',head,n)+'</thead><tbody>';
+      for(i+=2;i<lines.length&&lines[i].includes('|');i++)html+=row('td',cells(lines[i]),n);
+      html+='</tbody></table></div>';i--;continue;
+    }
     if((m=line.match(/^\s*(?:[-*]|(\d+)\.)\s+(.*)/))){
       const tag=m[1]?'ol':'ul';
       if(list!==tag){close();list=tag;html+=tag==='ol'?'<ol start="'+m[1]+'">':'<ul>'}
@@ -485,37 +544,30 @@ function fly(face,from){
   const x=from?from.left+from.width/2-to.left-to.width/2:0,y=from?from.top+from.height/2-to.top-to.height/2:-90;
   face.animate([{transform:`translate(${x}px,${y}px) scale(${s})`,opacity:from?1:0},{transform:'none',opacity:1}],{duration:700,easing:'cubic-bezier(.3,1.25,.4,1)'});
 }
-async function leave(d){
-  if(d.dataset.leaving)return;d.dataset.leaving=1;
-  if(calm()||!d.isConnected){d.hidden=true;return}
-  const b=d.querySelector('button'),wait=a=>Promise.race([a.finished,new Promise(r=>setTimeout(r,800))]);
-  await new Promise(r=>setTimeout(r,650));
-  b.querySelector('span').animate([{transform:'none'},{transform:'translateX(-100%)'}],{duration:450,easing:ease,fill:'forwards'});
-  b.querySelector('.i').animate([{opacity:1},{opacity:0}],{duration:300,delay:250,fill:'forwards'});
-  await wait(d.querySelector('.face').animate([{opacity:1},{opacity:0}],{duration:300,delay:450,fill:'forwards'}));
-  await wait(d.animate([{height:d.offsetHeight+'px',marginBottom:'8px',opacity:1},{height:'0px',marginBottom:'0px',opacity:0}],{duration:400,easing:ease,fill:'forwards'}));
-  d.hidden=true;
-}
-function bubble(out,steps,body,busy,mood){
+// Thinking block: the face always stays, the steps can be opened any time
+function bubble(out,steps,body,busy,mood,moods=[]){
   let d=out.querySelector('.think');const fresh=!d;
   if(!d){
-    out.textContent='';d=document.createElement('div');d.className='think';
+    out.textContent='';d=el('div','think','');
     d.innerHTML='<div class="line"><svg class="face" viewBox="0 0 64 64" aria-hidden="true"><g class="head"><g class="gaze"><ellipse class="eye" cx="15" cy="23" rx="3.8" ry="5.8"/><ellipse class="eye" cx="31" cy="19" rx="3.8" ry="5.8"/></g><path class="mouth" d="M52 18C50 38 38 49 18 53"/></g></svg><button type="button" aria-expanded="false"><span></span><svg class="i"><use href="#down"/></svg></button></div><div class="fold"><div><ul></ul></div></div>';
     const b=d.querySelector('button');b.onclick=()=>b.setAttribute('aria-expanded',d.classList.toggle('open'));
     out.append(d,el('div','body',''));
-    if(!busy)d.hidden=true;
   }
-  if(mood){d.dataset.mood=mood;d.hidden=false;setMood(d.querySelector('.face'),mood)}
+  const face=d.querySelector('.face'),put=m=>setMood(face,m);
+  if(fresh)linger(face,'thinking',put);
+  if(moods.length<(d.seen||0))d.seen=0;
+  moods.slice(d.seen||0).forEach(m=>linger(face,m,put));d.seen=moods.length;
+  if(!busy)linger(face,mood||'neutral',put);
   const label=d.querySelector('span'),ul=d.querySelector('ul');
-  label.textContent=busy?(steps.at(-1)||'Thinking ...'):'Thinking ...';
-  label.className=busy&&!body?'wait':'';
-  const items=steps.length?steps:['Reading your message...'];
-  items.forEach((x,i)=>{const li=ul.children[i]||ul.appendChild(el('li','',''));if(li.textContent!==x)li.textContent=x});
-  while(ul.children.length>items.length)ul.lastChild.remove();
+  const say=([text,wait])=>{label.textContent=text;label.className=wait?'wait':''};
+  if(fresh&&busy)linger(label,['Thinking...',true],say);
+  steps.slice(d.told||0).forEach(x=>linger(label,[x,true],say));d.told=steps.length;
+  if(!busy)linger(label,['Thought it through',false],say);
+  else if(body)linger(label,['Writing...',false],say);
+  steps.forEach((x,i)=>{const li=ul.children[i]||ul.appendChild(el('li','',''));if(li.textContent!==x)li.textContent=x});
+  while(ul.children.length>steps.length)ul.lastChild.remove();
+  d.querySelector('button').hidden=!busy&&!steps.length;
   paint(out.querySelector(':scope>.body'),body);
-  // A reply with a mood keeps its face on screen; only the thinking text goes
-  if(d.dataset.mood&&!busy){d.querySelector('button').hidden=true;d.querySelector('.fold').hidden=true}
-  else if(!d.hidden&&!d.dataset.mood&&(body||!busy))leave(d);
   return fresh?d:null;
 }
 const count=g=>g.done.length+' of '+g.items.length+' steps done';
@@ -581,11 +633,11 @@ async function respond(c,from){
   const out=c===chat?add('assistant',''):el('div','msg assistant',''),mine=new AbortController(),job={ctrl:mine,out};jobs.set(c,job);grow();list();const fresh=bubble(out,[],'',true);fly(fresh.querySelector('.face'),from);log.scrollTop=log.scrollHeight;
   let input=c.msgs.slice(-20);
   while(input[0].role!=='user')input.shift();
-  const rule='(You are PingIO, a friendly text assistant. Help with writing, questions, ideas and everyday tasks, and with code when asked. You cannot run code, so never claim to or invent output. Format with Markdown when it helps: headings, bold, italics, bullet or numbered lists, inline code and fenced code blocks with a language tag. No tables. When the request is a task with several steps (a plan, project or how-to), also put one line on its own in exactly this form: (Progress: Short title | First step | Second step | Third step) with 2 to 8 short steps. The app turns it into a checklist the person ticks off. Begin every reply with 1 to 4 short status lines saying what you are doing for this request, each on its own line in exactly this form: (Status: Analyzing the problem...) After the status lines, put one line on its own to set your face, in exactly this form: (Face: Happy) choosing one of Neutral, Thinking, Happy, Sad, Surprised or Confused to suit the reply. Sometimes, when the message really calls for it, you may also react to it with one emoji on its own line, in exactly this form: (React: 👍) When the person shares a lasting fact or preference, or asks you to remember something, save it with one line on its own: (Remember: the fact). Never save passwords or keys. You cannot see saved notes unless you ask: when they could help, reply with only the line (Check notes) and the app will send them to you. Other lines you may use, each on its own line: (Forget: exact note text) removes an outdated note, so check notes first to get its wording. (Check time) gets the date and time, and (Search chats: one keyword) searches older chats; for either, reply with only that line and the app will send the result. (File: name.txt) offers your answer as a download, so then write only the file contents. (Buttons: First | Second) offers up to 4 short replies the person can tap, when useful. For any arithmetic, reply with only (Calculate: 18.5 * 12), using numbers, + - * / ^ and brackets, and the app sends you the result. To share a website, never write the address in the text; use its own line: (Link: Name | https://address). The app safety-checks it. To show where a place is, add its own line: (Map: place name, city, country), along with a short sentence about it. For running lists such as groceries, add items with their own line: (List: Name | item, item), along with a short sentence; (List: Name) just shows it. To read the lists, reply with only (Check lists). Each of the person’s messages starts with a number like [#3]; never write those numbers in your text. Several may arrive together, so answer them all. Only when it would otherwise be unclear which message you mean, add the line (Reply to: 3); usually do not. To send your answer as separate short messages, put the line (Next message) between them, only when it reads better that way. Then write the answer. Reply length: '+data.len+'. Reply in the language the person writes in; if unclear, use '+tr(24)+'.)\n\n';
+  const rule='(You are PingIO, a friendly text assistant. Help with writing, questions, ideas and everyday tasks, and with code when asked. You cannot run code, so never claim to or invent output. Format with Markdown when it helps: headings, bold, italics, bullet or numbered lists, inline code and fenced code blocks with a language tag. Use a Markdown table (with a |---| line under the header) when comparing things. When the request is a task with several steps (a plan, project or how-to), also put one line on its own in exactly this form: (Progress: Short title | First step | Second step | Third step) with 2 to 8 short steps. The app turns it into a checklist the person ticks off. Begin every reply with 1 to 4 short status lines saying what you are doing for this request, each on its own line in exactly this form: (Status: Analyzing the problem...) Before each status line, set your face to match that step, and set it once more after the last one to suit the answer. A face line is on its own in exactly this form: (Face: Thinking) choosing one of Neutral, Thinking, Happy, Sad, Surprised or Confused. Sometimes, when the message really calls for it, you may also react to it with one emoji on its own line, in exactly this form: (React: 👍) When the person shares a lasting fact or preference, or asks you to remember something, save it with one line on its own: (Remember: the fact). Never save passwords or keys. You cannot see saved notes unless you ask: when they could help, reply with only the line (Check notes) and the app will send them to you. Other lines you may use, each on its own line: (Forget: exact note text) removes an outdated note, so check notes first to get its wording. (Check time) gets the date and time, and (Search chats: one keyword) searches older chats; for either, reply with only that line and the app will send the result. (File: name.txt) offers your answer as a download, so then write only the file contents. (Buttons: First | Second) offers up to 4 short replies the person can tap, when useful. For any arithmetic, reply with only (Calculate: 18.5 * 12), using numbers, + - * / ^ and brackets, and the app sends you the result. To share a website, never write the address in the text; use its own line: (Link: Name | https://address). The app safety-checks it. To show where a place is, add its own line: (Map: place name, city, country), along with a short sentence about it. For running lists such as groceries, add items with their own line: (List: Name | item, item), along with a short sentence; (List: Name) just shows it. To read the lists, reply with only (Check lists). Each of the person’s messages starts with a number like [#3]; never write those numbers in your text. Several may arrive together, so answer them all. Only when it would otherwise be unclear which message you mean, add the line (Reply to: 3); usually do not. To send your answer as separate short messages, put the line (Next message) between them, only when it reads better that way. Never repeat a checklist you already made. For a big task, do one part per reply and, if more is left, end with the line (Continue: what to do next). The app sends that back to you, up to '+MAX_ROUNDS+' times. Leave it out when finished or when you need the person to answer. Then write the answer. Reply length: '+data.len+'. Reply in the language the person writes in; if unclear, use '+tr(24)+'.)\n\n';
   const asked=[];
   input=input.map((m,i)=>({role:m.role,image:pics.get(m),content:(i?'':rule)+(m.role==='user'?'[#'+asked.push(m)+'] '+(m.quote?'(Replying to: "'+m.quote+'") ':''):'')+m.content+(m.prog?'\n(Progress: '+[m.prog.title,...m.prog.items].join(' | ')+')':'')}));
   let reply='',steps=[],raw='',prog=null,mood=null;
-  const show=(t,busy=true)=>{if(jobs.get(c)!==job)return;raw=t;const parsed=parse(t);steps=parsed.steps;reply=parsed.body;prog=prog||parsed.prog;mood=parsed.mood||mood;if(parsed.emoji){const u=c.msgs.findLast(m=>m.role==='user');u.react=parsed.emoji;if(out.previousElementSibling)react(out.previousElementSibling,u.react)}const near=log.scrollHeight-log.scrollTop-log.clientHeight<60;bubble(out,steps,reply,busy,mood);if(prog)card(out,prog);if(near&&chat===c)log.scrollTop=log.scrollHeight};
+  const show=(t,busy=true)=>{if(jobs.get(c)!==job)return;raw=t;const parsed=parse(t);steps=parsed.steps;reply=parsed.body;if(!prog&&parsed.prog&&!c.msgs.some(m=>m.prog&&m.prog.title===parsed.prog.title&&m.prog.items.join('|')===parsed.prog.items.join('|')))prog=parsed.prog;mood=parsed.mood||mood;if(parsed.emoji){const u=c.msgs.findLast(m=>m.role==='user');u.react=parsed.emoji;if(out.previousElementSibling)react(out.previousElementSibling,u.react)}const near=log.scrollHeight-log.scrollTop-log.clientHeight<60;bubble(out,steps,reply,busy,mood,parsed.moods);if(prog)card(out,prog);if(near&&chat===c)log.scrollTop=log.scrollHeight};
   const done=()=>{if((reply||prog)&&c.msgs.at(-1).role==='user')c.msgs.push({role:'assistant',content:reply,steps,prog,mood,file:job.file,buttons:job.buttons,links:job.links,maps:job.maps,lists:job.lists,quote:job.quote});save()};
   mine.signal.addEventListener('abort',()=>{done();bubble(out,steps,reply||'Stopped.',false)});
   try{
@@ -599,7 +651,7 @@ async function respond(c,from){
     }
     const end=parse(final);
     const to=final.match(/^\(Reply to:[ \t]*#?(\d+)\)/m);if(to&&asked[to[1]-1])job.quote=(asked[to[1]-1].show??asked[to[1]-1].content).replace(/\s+/g,' ').slice(0,80);
-    if(jobs.get(c)===job){forget([...first.forgets,...end.forgets]);remember([...first.notes,...end.notes]);job.file=end.file;job.buttons=end.buttons;job.links=end.links;job.maps=end.maps;job.lists=addLists([...first.lists,...end.lists])}
+    if(jobs.get(c)===job){forget([...first.forgets,...end.forgets]);remember([...first.notes,...end.notes]);job.file=end.file;job.buttons=end.buttons;job.links=end.links;job.maps=end.maps;job.lists=addLists([...first.lists,...end.lists]);job.next=end.next}
     show(final,false);
   }catch(e){
     if(jobs.get(c)===job){
@@ -611,7 +663,12 @@ async function respond(c,from){
   if(jobs.get(c)!==job)return;
   jobs.delete(c);if(c!==chat&&data.chats.includes(c))c.unread=true;done();if(c.msgs.at(-1).role==='assistant'){decorate(out,c.msgs.at(-1));extras(out,c.msgs.at(-1),!c.waiting)}list();sync();
   if(c.msgs.length===2&&reply)nameChat(c);
-  if(flush(c))respond(c);
+  if(flush(c))return respond(c); // your own messages go first
+  const round=c.msgs.findLast(m=>m.role==='user')?.auto||0;
+  if(job.next&&round<MAX_ROUNDS&&data.chats.includes(c)&&c.msgs.at(-1).role==='assistant'){
+    const m={role:'user',show:'↻ '+job.next,content:'(Continue) '+job.next,auto:round+1};
+    c.msgs.push(m);save();if(c===chat)showUser(m);respond(c);
+  }
 }
 // Voice typing: words stay gray until stop or send
 const Speech=window.SpeechRecognition||window.webkitSpeechRecognition;
@@ -654,6 +711,7 @@ $('name').oninput=()=>{data.name=$('name').value.trim();$('who').textContent=dat
 $('len').onchange=()=>{data.len=$('len').value;save()};
 let armed=false;
 $('wipe').onclick=()=>{if(!armed){armed=true;$('wipe').textContent='Tap again to delete';return}[...jobs.keys()].forEach(stop);data.chats=[];chat=null;save();render();armed=false;$('wipe').textContent=tr(20);$('settings').close()};
+$('settings').onclose=()=>{armed=false;$('wipe').textContent=tr(20)};
 $('plus').onclick=()=>$('file').click();
 $('file').onchange=async()=>{const f=$('file').files[0];$('file').value='';if(!f)return;
   if(f.type.startsWith('image/')){
