@@ -128,6 +128,36 @@ dialog textarea{display:block;width:100%;margin-top:4px;padding:8px 10px;backgro
 .main:has(.empty)::before,.main:has(.empty)::after{opacity:1}
 @keyframes drift{from{transform:translate(-5%,-3%) scale(1)}to{transform:translate(6%,4%) scale(1.15)}}
 @media(prefers-reduced-motion:reduce){.main::after{animation:none}}
+#jw{position:relative;height:0}
+#jump{position:absolute;left:calc(50% - 19px);bottom:10px;background:var(--card);border:1px solid var(--line);color:var(--text)}
+#jump[hidden]{display:none}
+#jump .i{rotate:180deg}
+.pic{display:block;max-width:100%;max-height:220px;border-radius:12px;margin-top:6px}
+#chip .pic{max-height:60px}
+.pv{margin:0 0 8px;padding:5px 14px;border:1px solid var(--line);border-radius:16px;font-size:13px}
+#preview{width:min(900px,95%);padding:12px}
+#preview iframe{display:block;width:100%;height:70vh;border:0;border-radius:10px;background:#fff;margin-bottom:10px}
+.mem{display:flex;align-items:center;gap:8px;margin-top:6px;font-size:13px;overflow-wrap:anywhere}
+.mem span{flex:1;min-width:0}
+.map{display:block;width:min(260px,100%);margin:8px 0;color:inherit;text-decoration:none;font-size:13px}
+.mapbox{display:block;position:relative;aspect-ratio:1;border-radius:20px;overflow:hidden;border:1px solid var(--line);background:var(--card)}
+.mapbox iframe{width:100%;height:100%;border:0;pointer-events:none}
+.mapbox svg{position:absolute;left:50%;top:50%;width:30px;height:40px;translate:-50% -100%}
+.lst{border:1px solid var(--line);border-radius:16px;padding:12px;margin:8px 0;width:min(320px,100%);box-sizing:border-box}
+.lst label{display:flex;flex:1;gap:8px;align-items:center;min-width:0;margin:0}
+.lst label input{width:auto;margin:0}
+.cite{display:block;border-left:3px solid var(--line);padding-left:8px;margin-bottom:4px;font-size:12px;opacity:.7;overflow-wrap:anywhere}
+.re{display:block;margin-top:4px;padding:2px 0;border:0;background:none;color:inherit;font-size:12px;opacity:.6}
+.part+.part{margin-top:8px;padding-top:8px;border-top:1px solid var(--line)}
+#quoting{display:block;width:100%;text-align:left;font-size:12px;border:0;background:none;color:inherit;opacity:.8}
+#quoting[hidden]{display:none}
+#mic[hidden],#ghost[hidden],#box[hidden]{display:none}
+#mic.on{background:#fff;color:#111;border-radius:50%}
+#mic.on+#send{background:#3a3836;color:#f5f5f2}
+#ghost{flex:1;min-width:0;max-height:160px;overflow-y:auto;padding:8px 0;white-space:pre-wrap;overflow-wrap:anywhere}
+#spoken{background:linear-gradient(100deg,#8888 35%,#fff 50%,#8888 65%) 0 0/200% 100%;-webkit-background-clip:text;background-clip:text;color:transparent;animation:shine 1.8s linear infinite}
+@keyframes shine{to{background-position:-200% 0}}
+@media (prefers-reduced-motion:reduce){#spoken{animation:none}}
 </style>
 </head>
 <body>
@@ -142,6 +172,8 @@ dialog textarea{display:block;width:100%;margin-top:4px;padding:8px 10px;backgro
 <symbol id="q" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M9.5 9.5a2.5 2.5 0 1 1 3.5 2.3q-1 .5-1 1.7M12 17h.01"/></symbol>
 <symbol id="user" viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 3-6 8-6s8 2 8 6"/></symbol>
 <symbol id="tune" viewBox="0 0 24 24"><path d="M3 6h9M18 6h3M3 12h3M12 12h9M3 18h9M18 18h3"/><circle cx="15" cy="6" r="2.5"/><circle cx="9" cy="12" r="2.5"/><circle cx="15" cy="18" r="2.5"/></symbol>
+<symbol id="mici" viewBox="0 0 24 24"><path d="M9 6a3 3 0 0 1 6 0v5a3 3 0 0 1-6 0zM5 11a7 7 0 0 0 14 0M12 18v3"/></symbol>
+<symbol id="sq" viewBox="0 0 24 24"><rect x="7" y="7" width="10" height="10" rx="2" fill="currentColor"/></symbol>
 <symbol id="up" viewBox="0 0 24 24"><path d="M12 19V5M6 11l6-6 6 6"/></symbol>
 <symbol id="stopi" viewBox="0 0 24 24"><rect x="7" y="7" width="10" height="10" rx="2"/></symbol>
 </svg>
@@ -159,15 +191,18 @@ dialog textarea{display:block;width:100%;margin-top:4px;padding:8px 10px;backgro
 <div class="main">
 <button class="icon" id="open" aria-label="Open sidebar"><svg class="i"><use href="#panel"/></svg></button>
 <main id="log" aria-live="polite"></main>
+<div id="jw"><button type="button" class="icon" id="jump" aria-label="Jump to latest" hidden><svg class="i"><use href="#up"/></svg></button></div>
+<button type="button" id="quoting" hidden></button>
 <form id="form">
 <div id="chip"></div>
 <div class="bar">
-<button type="button" class="icon" id="plus" aria-label="Attach a text file"><svg class="i"><use href="#plusi"/></svg></button>
+<button type="button" class="icon" id="plus" aria-label="Attach a file"><svg class="i"><use href="#plusi"/></svg></button>
 <textarea id="box" rows="1" placeholder="Message PingIO..." aria-label="Message"></textarea>
-<button type="button" class="icon" data-open="settings" aria-label="Reply options"><svg class="i"><use href="#tune"/></svg></button>
+<div id="ghost" hidden><span id="typed"></span><span id="spoken"></span></div>
+<button type="button" class="icon" id="mic" aria-label="Voice typing" hidden><svg class="i"><use href="#mici"/></svg></button>
 <button class="icon" id="send" aria-label="Send"><svg class="i"><use href="#up"/></svg></button>
 </div>
-<input type="file" id="file" hidden accept=".txt,.md,.csv,.json,.js,.py,.cs,.html,.css">
+<input type="file" id="file" hidden accept="image/png,image/jpeg,image/webp,.txt,.md,.csv,.json,.js,.py,.cs,.html,.css">
 </form>
 </div>
 <div id="side" role="dialog" aria-label="Progress"><div class="top"><b id="ptitle"></b><button type="button" class="icon" id="pclose" aria-label="Close panel"><svg class="i"><use href="#plusi"/></svg></button></div><div class="meter"><i id="pfill"></i></div><small id="pcount"></small><div id="psteps"></div></div>
@@ -176,10 +211,12 @@ dialog textarea{display:block;width:100%;margin-top:4px;padding:8px 10px;backgro
 <label>Your name<input id="name" maxlength="30"></label>
 <label>Access code<input id="code" type="password" autocomplete="off"></label>
 <label>Reply length<select id="len"><option value="short">Short</option><option value="normal" selected>Normal</option><option value="detailed">Detailed</option></select></label>
-<label>Notes (one per line)<textarea id="notes" rows="4"></textarea></label>
+<label>Language<select id="lang"><option value="en">English</option><option value="es">Español</option><option value="fr">Français</option><option value="pt">Português</option></select></label>
+<label>Saved memories<input id="newmem" maxlength="200" placeholder="Add a memory, then press Enter"></label><div id="mem" style="max-height:160px;overflow-y:auto;margin-bottom:12px"></div>
 <button>Done</button> <button type="button" id="wipe">Delete all chats</button>
 </form></dialog>
 <dialog id="help"><form method="dialog" style="all:unset"><b>Help</b><p style="margin:10px 0">Type a message and press the arrow. Use the plus button to attach a text file. Use the square button to stop a reply. Chats are saved in this browser.</p><button>Close</button></form></dialog>
+<dialog id="preview"><iframe id="frame" sandbox="allow-scripts" title="Preview"></iframe><form method="dialog" style="all:unset"><button id="pvclose">Close</button></form></dialog>
 <script>
 // Paste your Supabase function URL here. Never put your Gemini key in this file.
 const FUNCTION_URL='https://vqwylqwnzlfmvubypovk.supabase.co/functions/v1/chat';
@@ -211,6 +248,31 @@ try{Object.assign(data,JSON.parse(localStorage.getItem(KEY)))}catch(e){}
 try{const old=JSON.parse(localStorage.getItem('nova-chat'));if(old?.length&&!data.chats.length){data.chats=[{title:old[0].content.slice(0,40),msgs:old}];localStorage.removeItem('nova-chat')}}catch(e){}
 const save=()=>{data.chats=data.chats.slice(0,30);try{localStorage.setItem(KEY,JSON.stringify(data))}catch(e){}};
 function el(tag,cls,text){const d=document.createElement(tag);d.className=cls;d.textContent=text;return d}
+const pics=new WeakMap(); // images stay in memory only, too big for browser storage
+const picture=img=>{const i=el('img','pic','');i.src='data:'+img.mime+';base64,'+img.data;i.alt='Attached image';return i};
+const T={
+en:['New chat','Search chats','Recent chats','Settings','Help','Message PingIO...','Good morning','Good afternoon','Good evening','How can I help you today?','Your name','Access code','Reply length','Short','Normal','Detailed','Language','Saved memories','Add a memory, then press Enter','Done','Delete all chats','Close','Type a message and press the arrow. Use the plus button to attach a text file or image. Use the square button to stop a reply. Chats are saved in this browser.','Preview','English'],
+es:['Nuevo chat','Buscar chats','Chats recientes','Ajustes','Ayuda','Escribe a PingIO...','Buenos días','Buenas tardes','Buenas noches','¿En qué puedo ayudarte hoy?','Tu nombre','Código de acceso','Longitud de respuesta','Corta','Normal','Detallada','Idioma','Recuerdos guardados','Añade un recuerdo y pulsa Intro','Listo','Borrar todos los chats','Cerrar','Escribe un mensaje y pulsa la flecha. Usa el botón más para adjuntar un texto o una imagen. Usa el cuadrado para detener una respuesta. Los chats se guardan en este navegador.','Vista previa','Spanish'],
+fr:['Nouveau chat','Rechercher','Chats récents','Réglages','Aide','Écrire à PingIO...','Bonjour','Bon après-midi','Bonsoir','Comment puis-je vous aider ?','Votre nom','Code d’accès','Longueur des réponses','Courte','Normale','Détaillée','Langue','Souvenirs enregistrés','Ajoutez un souvenir, puis Entrée','Terminé','Supprimer tous les chats','Fermer','Écrivez un message et appuyez sur la flèche. Le bouton plus joint un texte ou une image. Le carré arrête une réponse. Les chats sont enregistrés dans ce navigateur.','Aperçu','French'],
+pt:['Novo chat','Pesquisar chats','Chats recentes','Configurações','Ajuda','Mensagem para PingIO...','Bom dia','Boa tarde','Boa noite','Como posso ajudar hoje?','Seu nome','Código de acesso','Tamanho da resposta','Curta','Normal','Detalhada','Idioma','Memórias salvas','Adicione uma memória e tecle Enter','Concluído','Apagar todos os chats','Fechar','Escreva uma mensagem e toque na seta. O botão de mais anexa um texto ou imagem. O quadrado interrompe a resposta. Os chats ficam salvos neste navegador.','Visualizar','Portuguese']};
+const tr=i=>(T[data.lang]||T.en)[i];
+function label(node,i){const t=[...node.childNodes].find(n=>n.nodeType===3&&n.textContent.trim());if(t)t.textContent=tr(i)}
+function translate(){
+  document.documentElement.lang=data.lang||'en';
+  label($('new'),0);$('search').placeholder=tr(1);label($('recent'),2);
+  label(document.querySelector('aside [data-open=settings]'),3);label(document.querySelector('[data-open=help]'),4);
+  box.placeholder=tr(5);document.querySelector('#settings b').textContent=tr(3);
+  [['name',10],['code',11],['len',12],['lang',16],['newmem',17]].forEach(([id,i])=>label($(id).parentNode,i));
+  [...$('len').options].forEach((o,i)=>o.textContent=tr(13+i));$('newmem').placeholder=tr(18);
+  document.querySelector('#settings button:not(#wipe):not(.x)').textContent=tr(19);$('wipe').textContent=tr(20);
+  document.querySelector('#help b').textContent=tr(4);document.querySelector('#help p').textContent=tr(22);
+  document.querySelector('#help button').textContent=$('pvclose').textContent=tr(21);
+}
+function drawMem(){
+  $('mem').textContent='';const all=(data.notes||'').split('\n').filter(Boolean);
+  all.forEach(x=>{const row=el('div','mem',''),b=el('button','icon x','✕');b.type='button';b.setAttribute('aria-label','Delete memory: '+x);b.onclick=()=>forgetOne(x);row.append(el('span','',x),b);$('mem').append(row)});
+}
+function forgetOne(x){data.notes=(data.notes||'').split('\n').filter(n=>n&&n!==x).join('\n');drawMem();save()}
 function add(cls,text){const d=el('div','msg '+cls,text);log.append(d);log.scrollTop=log.scrollHeight;return d}
 // Each mood: left eye [cx,cy,rx,ry], right eye, mouth path
 const MOODS={
@@ -235,16 +297,17 @@ function react(node,emoji){
 function remember(items){
   const all=(data.notes||'').split('\n').filter(Boolean);
   for(const x of items)if(!all.includes(x))all.push(x);
-  data.notes=all.slice(-50).join('\n');$('notes').value=data.notes;save();
+  data.notes=all.slice(-50).join('\n');drawMem();save();
 }
 function forget(items){
   const tidy=x=>x.trim().toLowerCase().replace(/[.!]+$/,'');
   const gone=items.map(tidy);
-  data.notes=(data.notes||'').split('\n').filter(x=>x&&!gone.includes(tidy(x))).join('\n');$('notes').value=data.notes;save();
+  data.notes=(data.notes||'').split('\n').filter(x=>x&&!gone.includes(tidy(x))).join('\n');drawMem();save();
 }
 function lookup(p,current){
   let out='';
   for(const x of p.calc)out+='\nCalculation: '+x+' = '+calculate(x);
+  if(p.showLists)out+='\nSaved lists:\n'+(Object.entries(data.lists||{}).map(([n,l])=>n+': '+l.map(x=>x.t+(x.d?' (done)':'')).join(', ')).join('\n')||'None yet.');
   if(p.check)out+='\nSaved notes:\n'+(data.notes||'None yet.');
   if(p.time)out+='\nDate and time on this device: '+new Date().toString();
   if(p.search){
@@ -287,6 +350,59 @@ function linkCard(link){
   });
   return box;
 }
+const places=new Map();
+function mapCard(place){
+  const a=el('a','map',''),sq=el('span','mapbox',''),cap=el('span','','Finding '+place+'...');
+  a.target='_blank';a.rel='noopener noreferrer';a.append(sq,cap);
+  if(!places.has(place))places.set(place,fetch('https://nominatim.openstreetmap.org/search?format=json&limit=1&q='+encodeURIComponent(place)).then(r=>{if(!r.ok)throw 0;return r.json()}));
+  places.get(place).then(found=>{
+    if(!found[0]){cap.textContent='No map found for '+place;sq.remove();return}
+    const lat=+found[0].lat,lon=+found[0].lon,f=el('iframe','','');
+    f.title='Map of '+place;f.tabIndex=-1;
+    f.src='https://www.openstreetmap.org/export/embed.html?layer=mapnik&bbox='+[lon-.008,lat-.006,lon+.008,lat+.006].join(',');
+    sq.append(f);
+    sq.insertAdjacentHTML('beforeend','<svg viewBox="0 0 30 40" aria-hidden="true"><path d="M15 39C12 29 2 24 2 14a13 13 0 0 1 26 0c0 10-10 15-13 25z" fill="#e5383b" stroke="#fff" stroke-width="2"/><circle cx="15" cy="14" r="5" fill="#fff"/></svg>');
+    a.href='https://www.google.com/maps/search/?api=1&query='+lat+','+lon;
+    cap.textContent=place+' (tap to open, map © OpenStreetMap)';
+  }).catch(()=>{places.delete(place);cap.textContent='The map could not load for '+place;sq.remove()});
+  return a;
+}
+// Lists live in data.lists, so every chat shares them
+function addLists(found){
+  data.lists=data.lists||{};
+  for(const {name,items} of found){
+    const key=Object.keys(data.lists).find(k=>k.toLowerCase()===name.toLowerCase())||name;
+    const list=Object.hasOwn(data.lists,key)?data.lists[key]:(data.lists[key]=[]);
+    for(const t of items)if(!list.some(x=>x.t.toLowerCase()===t.toLowerCase()))list.push({t,d:false});
+  }
+  save();
+  return found.map(f=>Object.keys(data.lists).find(k=>k.toLowerCase()===f.name.toLowerCase()));
+}
+function listCard(name,box){
+  box=box||el('div','lst','');box.dataset.list=name;box.textContent='';box.append(el('b','',name));
+  const items=data.lists?.[name]||[];
+  const redraw=()=>{save();document.querySelectorAll('.lst').forEach(n=>{if(n.dataset.list===name)listCard(name,n)})};
+  items.forEach((x,i)=>{
+    const row=el('div','mem',''),lab=el('label','',''),c=el('input','',''),del=el('button','icon x','✕');
+    c.type='checkbox';c.checked=x.d;c.onchange=()=>{x.d=c.checked;redraw()};
+    del.type='button';del.setAttribute('aria-label','Remove '+x.t);del.onclick=()=>{items.splice(i,1);if(!items.length)delete data.lists[name];redraw()};
+    lab.append(c,el('span','',x.t));row.append(lab,del);box.append(row);
+  });
+  if(!items.length)box.append(el('div','mem','Empty'));
+  return box;
+}
+let quoting=null;
+function setQuote(q){quoting=q;$('quoting').hidden=!q;$('quoting').textContent=q?'Replying to: '+q+' (tap to cancel)':''}
+$('quoting').onclick=()=>setQuote(null);
+function decorate(d,m){
+  if(m.quote&&!d.querySelector(':scope>.cite'))d.prepend(el('span','cite',m.quote));
+  if(d.querySelector(':scope>.re'))return;
+  const b=el('button','re','Reply');b.type='button';
+  b.onclick=()=>{setQuote((m.show??m.content).replace(/\s+/g,' ').slice(0,80));box.focus()};
+  d.append(b);
+}
+function showUser(m){const d=add('user',m.show);if(pics.has(m))d.append(picture(pics.get(m)));decorate(d,m);return d}
+function flush(c){if(!c.waiting)return false;c.msgs.push(...c.waiting);delete c.waiting;save();return true}
 function extras(node,m,last){
   node.querySelector('.quick')?.remove();
   const row=el('div','quick','');
@@ -296,11 +412,16 @@ function extras(node,m,last){
   }
   if(last)(m.buttons||[]).forEach(x=>{const b=el('button','',x);b.type='button';b.onclick=()=>{if(jobs.has(chat))return;box.value=x;ask()};row.append(b)});
   (m.links||[]).forEach(x=>row.append(linkCard(x)));
+  (m.maps||[]).forEach(x=>row.append(mapCard(x)));
+  (m.lists||[]).forEach(x=>row.append(listCard(x)));
   if(row.children.length)node.append(row);
 }
 function parse(t){
-  const links=[],calc=[];
+  const links=[],calc=[],maps=[],lists=[];let showLists=false;
   const forgets=[];let time=false,search=null,file=null,buttons=[];
+  t=t.replace(/^\(List:[ \t]*([^|\n]+?)[ \t]*(?:\|(.*))?\)[ \t]*$\n?/gm,(m,n,x)=>{lists.push({name:n.slice(0,40),items:(x||'').split(',').map(v=>v.trim().slice(0,100)).filter(Boolean)});return''})
+    .replace(/^\(Check lists\)[ \t]*$\n?/gim,()=>{showLists=true;return''});
+  t=t.replace(/^\(Map:[ \t]*(.+)\)[ \t]*$\n?/gm,(m,x)=>{if(maps.length<3)maps.push(x.trim().slice(0,120));return''});
   t=t.replace(/^\(Calculate:[ \t]*(.+)\)[ \t]*$\n?/gm,(m,x)=>{calc.push(x.slice(0,200));return''})
     .replace(/^\(Link:[ \t]*([^|\n]+)\|[ \t]*(\S+?)[ \t]*\)[ \t]*$\n?/gm,(m,n,u)=>{if(links.length<5)links.push({name:n.trim().slice(0,80),url:u});return''});
   t=t.replace(/^\(Forget:[ \t]*(.+)\)[ \t]*$\n?/gm,(m,x)=>{forgets.push(x);return''})
@@ -311,10 +432,11 @@ function parse(t){
   const notes=[];let check=false;
   t=t.replace(/^\(Remember:[ \t]*(.+)\)[ \t]*$\n?/gm,(m,x)=>{notes.push(x.trim().slice(0,200));return''}).replace(/^\(Check notes\)[ \t]*$\n?/gim,()=>{check=true;return''});
   const steps=[];let prog=null,mood=null,emoji=null;
+  t=t.replace(/^\(Reply to:.*\)[ \t]*$\n?/gm,'');
   let body=t.replace(/^\(React:[ \t]*([^)\n]{1,8}?)[ \t]*\)[ \t]*\n?/gm,(m,x)=>{if(/\p{Extended_Pictographic}/u.test(x))emoji=x;return''}).replace(/^\(Face:[ \t]*([A-Za-z]+)[ \t]*\)[ \t]*\n?/gm,(m,x)=>{x=x.toLowerCase();if(Object.hasOwn(MOODS,x))mood=x;return''}).replace(/^\(Status:[ \t]*(.*)\)[ \t]*$\n?/gm,(m,x)=>{steps.push(x);return''}).replace(/^\(Progress:[ \t]*(.*)\)[ \t]*$\n?/gm,(m,x)=>{const a=x.split('|').map(v=>v.trim()).filter(Boolean);if(a.length>1)prog={title:a[0],items:a.slice(1),done:[]};return''}).trimStart();
   const last=body.slice(body.lastIndexOf('\n')+1);
-  if(last&&['(Status:','(Progress:','(Face:','(React:','(Remember:','(Check notes','(Forget:','(Check time','(Search chats:','(File:','(Buttons:','(Calculate:','(Link:'].some(k=>k.startsWith(last)||last.startsWith(k)))body=body.slice(0,-last.length);
-  return{steps,body,prog,mood,emoji,notes,check,forgets,time,search,file,buttons,links,calc};
+  if(last&&['(Status:','(Progress:','(Face:','(React:','(Remember:','(Check notes','(Forget:','(Check time','(Search chats:','(File:','(Buttons:','(Calculate:','(Link:','(Map:','(List:','(Check lists','(Reply to:','(Next message'].some(k=>k.startsWith(last)||last.startsWith(k)))body=body.slice(0,-last.length);
+  return{steps,body,prog,mood,emoji,notes,check,forgets,time,search,file,buttons,links,calc,maps,lists,showLists};
 }
 function fmt(text){
   const esc=t=>t.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
@@ -338,11 +460,21 @@ function fmt(text){
   close();return html;
 }
 function paint(node,text){
+  const parts=text.split(/^\(Next message\)[ \t]*$/m).map(x=>x.trim()).filter(Boolean);
+  if(parts.length<2)return paintOne(node,parts[0]||'');
+  node.textContent='';parts.forEach(x=>{const d=el('div','part','');paintOne(d,x);node.append(d)});
+}
+function paintOne(node,text){
   node.textContent='';
   text.split('```').forEach((part,i)=>{
     if(!(i%2)){const t=el('div','md','');t.innerHTML=fmt(part);node.append(t);return}
     const nl=part.indexOf('\n'),code=part.slice(nl+1);
     node.append(el('pre','',code));
+    if(/^(html|svg)$/i.test(part.slice(0,nl).trim())){
+      const b=el('button','pv',tr(23));b.type='button';
+      b.onclick=()=>{$('frame').srcdoc='<!doctype html><meta http-equiv="Content-Security-Policy" content="default-src \'none\'; script-src \'unsafe-inline\'; style-src \'unsafe-inline\'; img-src data:">'+code;$('preview').showModal()};
+      node.append(b);
+    }
   });
 }
 const ease='cubic-bezier(.4,0,.2,1)';
@@ -412,17 +544,18 @@ function list(){
 }
 function render(){
   log.textContent='';closePanel();
-  if(chat)chat.msgs.forEach(m=>{const d=add(m.role,m.show??m.content);react(d,m.react);if(m.steps?.length||m.mood)bubble(d,m.steps||[],m.content,false,m.mood);else if(m.role==='assistant')paint(d,m.content);if(m.prog)card(d,m.prog);if(m.role==='assistant')extras(d,m,m===chat.msgs.at(-1))});
-  if(chat){const j=jobs.get(chat);if(j)log.append(j.out);if(chat.unread){delete chat.unread;save()}log.scrollTop=log.scrollHeight}
+  if(chat)chat.msgs.forEach(m=>{const d=add(m.role,m.show??m.content);if(pics.has(m))d.append(picture(pics.get(m)));react(d,m.react);if(m.steps?.length||m.mood)bubble(d,m.steps||[],m.content,false,m.mood);else if(m.role==='assistant')paint(d,m.content);if(m.prog)card(d,m.prog);if(m.role==='assistant')extras(d,m,m===chat.msgs.at(-1))});
+  if(chat){[...log.querySelectorAll(':scope>.msg')].forEach((d,i)=>{if(chat.msgs[i])decorate(d,chat.msgs[i])});const j=jobs.get(chat);if(j){log.append(j.out);(chat.waiting||[]).forEach(showUser)}else flush(chat)&&render();if(chat.unread){delete chat.unread;save()}log.scrollTop=log.scrollHeight}
   if(!chat){const h=new Date().getHours();
-    log.innerHTML='<div class="empty"><svg class="logo face" viewBox="0 0 64 64" aria-hidden="true"><g class="head"><g class="gaze"><ellipse class="eye" cx="15" cy="23" rx="3.8" ry="5.8"/><ellipse class="eye" cx="31" cy="19" rx="3.8" ry="5.8"/></g><path class="mouth" d="M52 18C50 38 38 49 18 53"/></g></svg><h1></h1><p>How can I help you today?</p></div>';
-    log.querySelector('h1').textContent='Good '+(h<12?'morning':h<18?'afternoon':'evening')+(data.name?', '+data.name:'')+'.'}
+    log.innerHTML='<div class="empty"><svg class="logo face" viewBox="0 0 64 64" aria-hidden="true"><g class="head"><g class="gaze"><ellipse class="eye" cx="15" cy="23" rx="3.8" ry="5.8"/><ellipse class="eye" cx="31" cy="19" rx="3.8" ry="5.8"/></g><path class="mouth" d="M52 18C50 38 38 49 18 53"/></g></svg><h1></h1><p></p></div>';
+    log.querySelector('.empty p').textContent=tr(9);
+    log.querySelector('h1').textContent=tr(h<12?6:h<18?7:8)+(data.name?', '+data.name:'')+'.'}
   list();
 }
-function sync(){const ctrl=jobs.get(chat)?.ctrl;send.disabled=!ctrl&&(!sample||!(box.value.trim()||file));send.querySelector('use').setAttribute('href',ctrl?'#stopi':'#up');send.setAttribute('aria-label',ctrl?'Stop':'Send')}
+function sync(){const ctrl=jobs.get(chat)?.ctrl;const typed=box.value.trim()||file||voice;send.disabled=(!ctrl||typed)&&(!sample||!typed);send.querySelector('use').setAttribute('href',ctrl&&!typed?'#stopi':'#up');send.setAttribute('aria-label',ctrl&&!typed?'Stop':'Send')}
 function grow(){box.style.height='auto';box.style.height=box.scrollHeight+'px';sync()}
-function chip(){$('chip').style.display=file?'block':'none';$('chip').textContent=file?'Attached: '+file.name+' (tap to remove)':'';sync()}
-function stop(c=chat){const j=jobs.get(c);if(!j)return;j.ctrl.abort();jobs.delete(c);save();list();sync()}
+function chip(){$('chip').style.display=file?'block':'none';$('chip').textContent=file?'Attached: '+file.name+' (tap to remove)':'';if(file?.image)$('chip').append(picture(file.image));sync()}
+function stop(c=chat){const j=jobs.get(c);if(!j)return;j.ctrl.abort();jobs.delete(c);if(flush(c)&&c===chat)render();save();list();sync()}
 function narrow(){if(innerWidth<=700)document.body.classList.add('closed')}
 async function nameChat(c){
   try{
@@ -434,20 +567,26 @@ async function nameChat(c){
 async function ask(){
   if(!navigator.onLine){add('error','You are offline. Your saved chats still work. Send again when you are connected.');return}
   const text=box.value.trim();
-  if(!(text||file)||!sample||jobs.has(chat))return;
+  if(!(text||file)||!sample)return;
   const from=log.querySelector('.empty .face')?.getBoundingClientRect();
   if(!chat){chat={title:(text||file.name).slice(0,40),msgs:[]};data.chats.unshift(chat);log.textContent=''}
   const c=chat,shown=(text+(file?'\nAttached: '+file.name:'')).trim();
-  c.msgs.push({role:'user',show:shown,content:file?text+'\n\nAttached file '+file.name+':\n'+file.text:text});
-  log.querySelectorAll('.quick button').forEach(b=>b.remove());add('user',shown);box.value='';file=null;chip();
-  const out=add('assistant',''),mine=new AbortController(),job={ctrl:mine,out};jobs.set(c,job);grow();list();const fresh=bubble(out,[],'',true);fly(fresh.querySelector('.face'),from);log.scrollTop=log.scrollHeight;
+  const img=file?.image,msg={role:'user',show:shown,content:img?(text||'Describe this image.')+'\n\n[Attached image: '+file.name+']':file?text+'\n\nAttached file '+file.name+':\n'+file.text:text};
+  if(img)pics.set(msg,img);if(quoting)msg.quote=quoting;setQuote(null);
+  log.querySelectorAll('.quick button').forEach(b=>b.remove());box.value='';file=null;chip();
+  if(jobs.has(c)){(c.waiting=c.waiting||[]).push(msg);showUser(msg);save();grow();return}
+  flush(c);c.msgs.push(msg);showUser(msg);respond(c,from);
+}
+async function respond(c,from){
+  const out=c===chat?add('assistant',''):el('div','msg assistant',''),mine=new AbortController(),job={ctrl:mine,out};jobs.set(c,job);grow();list();const fresh=bubble(out,[],'',true);fly(fresh.querySelector('.face'),from);log.scrollTop=log.scrollHeight;
   let input=c.msgs.slice(-20);
   while(input[0].role!=='user')input.shift();
-  const rule='(You are PingIO, a friendly text assistant. Help with writing, questions, ideas and everyday tasks, and with code when asked. You cannot run code, so never claim to or invent output. Format with Markdown when it helps: headings, bold, italics, bullet or numbered lists, inline code and fenced code blocks with a language tag. No tables. When the request is a task with several steps (a plan, project or how-to), also put one line on its own in exactly this form: (Progress: Short title | First step | Second step | Third step) with 2 to 8 short steps. The app turns it into a checklist the person ticks off. Begin every reply with 1 to 4 short status lines saying what you are doing for this request, each on its own line in exactly this form: (Status: Analyzing the problem...) After the status lines, put one line on its own to set your face, in exactly this form: (Face: Happy) choosing one of Neutral, Thinking, Happy, Sad, Surprised or Confused to suit the reply. Sometimes, when the message really calls for it, you may also react to it with one emoji on its own line, in exactly this form: (React: 👍) When the person shares a lasting fact or preference, or asks you to remember something, save it with one line on its own: (Remember: the fact). Never save passwords or keys. You cannot see saved notes unless you ask: when they could help, reply with only the line (Check notes) and the app will send them to you. Other lines you may use, each on its own line: (Forget: exact note text) removes an outdated note, so check notes first to get its wording. (Check time) gets the date and time, and (Search chats: one keyword) searches older chats; for either, reply with only that line and the app will send the result. (File: name.txt) offers your answer as a download, so then write only the file contents. (Buttons: First | Second) offers up to 4 short replies the person can tap, when useful. For any arithmetic, reply with only (Calculate: 18.5 * 12), using numbers, + - * / ^ and brackets, and the app sends you the result. To share a website, never write the address in the text; use its own line: (Link: Name | https://address). The app safety-checks it. Then write the answer. Reply length: '+data.len+'.)\n\n';
-  input=input.map((m,i)=>({role:m.role,content:(i?'':rule)+m.content+(m.prog?'\n(Progress: '+[m.prog.title,...m.prog.items].join(' | ')+')':'')}));
+  const rule='(You are PingIO, a friendly text assistant. Help with writing, questions, ideas and everyday tasks, and with code when asked. You cannot run code, so never claim to or invent output. Format with Markdown when it helps: headings, bold, italics, bullet or numbered lists, inline code and fenced code blocks with a language tag. No tables. When the request is a task with several steps (a plan, project or how-to), also put one line on its own in exactly this form: (Progress: Short title | First step | Second step | Third step) with 2 to 8 short steps. The app turns it into a checklist the person ticks off. Begin every reply with 1 to 4 short status lines saying what you are doing for this request, each on its own line in exactly this form: (Status: Analyzing the problem...) After the status lines, put one line on its own to set your face, in exactly this form: (Face: Happy) choosing one of Neutral, Thinking, Happy, Sad, Surprised or Confused to suit the reply. Sometimes, when the message really calls for it, you may also react to it with one emoji on its own line, in exactly this form: (React: 👍) When the person shares a lasting fact or preference, or asks you to remember something, save it with one line on its own: (Remember: the fact). Never save passwords or keys. You cannot see saved notes unless you ask: when they could help, reply with only the line (Check notes) and the app will send them to you. Other lines you may use, each on its own line: (Forget: exact note text) removes an outdated note, so check notes first to get its wording. (Check time) gets the date and time, and (Search chats: one keyword) searches older chats; for either, reply with only that line and the app will send the result. (File: name.txt) offers your answer as a download, so then write only the file contents. (Buttons: First | Second) offers up to 4 short replies the person can tap, when useful. For any arithmetic, reply with only (Calculate: 18.5 * 12), using numbers, + - * / ^ and brackets, and the app sends you the result. To share a website, never write the address in the text; use its own line: (Link: Name | https://address). The app safety-checks it. To show where a place is, add its own line: (Map: place name, city, country), along with a short sentence about it. For running lists such as groceries, add items with their own line: (List: Name | item, item), along with a short sentence; (List: Name) just shows it. To read the lists, reply with only (Check lists). Each of the person’s messages starts with a number like [#3]; never write those numbers in your text. Several may arrive together, so answer them all. Only when it would otherwise be unclear which message you mean, add the line (Reply to: 3); usually do not. To send your answer as separate short messages, put the line (Next message) between them, only when it reads better that way. Then write the answer. Reply length: '+data.len+'. Reply in the language the person writes in; if unclear, use '+tr(24)+'.)\n\n';
+  const asked=[];
+  input=input.map((m,i)=>({role:m.role,image:pics.get(m),content:(i?'':rule)+(m.role==='user'?'[#'+asked.push(m)+'] '+(m.quote?'(Replying to: "'+m.quote+'") ':''):'')+m.content+(m.prog?'\n(Progress: '+[m.prog.title,...m.prog.items].join(' | ')+')':'')}));
   let reply='',steps=[],raw='',prog=null,mood=null;
-  const show=(t,busy=true)=>{if(jobs.get(c)!==job)return;raw=t;const parsed=parse(t);steps=parsed.steps;reply=parsed.body;prog=prog||parsed.prog;mood=parsed.mood||mood;if(parsed.emoji){const u=c.msgs.findLast(m=>m.role==='user');u.react=parsed.emoji;react(out.previousElementSibling,u.react)}const near=log.scrollHeight-log.scrollTop-log.clientHeight<60;bubble(out,steps,reply,busy,mood);if(prog)card(out,prog);if(near&&chat===c)log.scrollTop=log.scrollHeight};
-  const done=()=>{if((reply||prog)&&c.msgs.at(-1).role==='user')c.msgs.push({role:'assistant',content:reply,steps,prog,mood,file:job.file,buttons:job.buttons,links:job.links});save()};
+  const show=(t,busy=true)=>{if(jobs.get(c)!==job)return;raw=t;const parsed=parse(t);steps=parsed.steps;reply=parsed.body;prog=prog||parsed.prog;mood=parsed.mood||mood;if(parsed.emoji){const u=c.msgs.findLast(m=>m.role==='user');u.react=parsed.emoji;if(out.previousElementSibling)react(out.previousElementSibling,u.react)}const near=log.scrollHeight-log.scrollTop-log.clientHeight<60;bubble(out,steps,reply,busy,mood);if(prog)card(out,prog);if(near&&chat===c)log.scrollTop=log.scrollHeight};
+  const done=()=>{if((reply||prog)&&c.msgs.at(-1).role==='user')c.msgs.push({role:'assistant',content:reply,steps,prog,mood,file:job.file,buttons:job.buttons,links:job.links,maps:job.maps,lists:job.lists,quote:job.quote});save()};
   mine.signal.addEventListener('abort',()=>{done();bubble(out,steps,reply||'Stopped.',false)});
   try{
     const r=await sample(input,{signal:mine.signal,cache:false,onText:({text})=>show(text)});
@@ -455,11 +594,12 @@ async function ask(){
     const want=lookup(first,c);
     if(want&&jobs.get(c)===job){
       const extra='\n\n(What you asked to check:'+want+'\nAnswer now without checking again.)';
-      const again=input.map((m,i)=>i===input.length-1?{role:m.role,content:m.content+extra}:m);
+      const again=input.map((m,i)=>i===input.length-1?{...m,content:m.content+extra}:m);
       final=(await sample(again,{signal:mine.signal,cache:false,onText:({text})=>show(text)})).text;
     }
     const end=parse(final);
-    if(jobs.get(c)===job){forget([...first.forgets,...end.forgets]);remember([...first.notes,...end.notes]);job.file=end.file;job.buttons=end.buttons;job.links=end.links}
+    const to=final.match(/^\(Reply to:[ \t]*#?(\d+)\)/m);if(to&&asked[to[1]-1])job.quote=(asked[to[1]-1].show??asked[to[1]-1].content).replace(/\s+/g,' ').slice(0,80);
+    if(jobs.get(c)===job){forget([...first.forgets,...end.forgets]);remember([...first.notes,...end.notes]);job.file=end.file;job.buttons=end.buttons;job.links=end.links;job.maps=end.maps;job.lists=addLists([...first.lists,...end.lists])}
     show(final,false);
   }catch(e){
     if(jobs.get(c)===job){
@@ -469,10 +609,37 @@ async function ask(){
     }
   }
   if(jobs.get(c)!==job)return;
-  jobs.delete(c);if(c!==chat&&data.chats.includes(c))c.unread=true;done();if(c.msgs.at(-1).role==='assistant')extras(out,c.msgs.at(-1),true);list();sync();
+  jobs.delete(c);if(c!==chat&&data.chats.includes(c))c.unread=true;done();if(c.msgs.at(-1).role==='assistant'){decorate(out,c.msgs.at(-1));extras(out,c.msgs.at(-1),!c.waiting)}list();sync();
   if(c.msgs.length===2&&reply)nameChat(c);
+  if(flush(c))respond(c);
 }
-$('form').onsubmit=e=>{e.preventDefault();if(jobs.has(chat))stop();else ask()};
+// Voice typing: words stay gray until stop or send
+const Speech=window.SpeechRecognition||window.webkitSpeechRecognition;
+let voice=null;
+function listen(){
+  const v=voice={base:box.value.trim(),said:'',now:'',rec:new Speech()},rec=v.rec;
+  const code={en:'en-US',es:'es-ES',fr:'fr-FR',pt:'pt-BR'}[data.lang||'en'];
+  rec.lang=navigator.language.startsWith(data.lang||'en')?navigator.language:code;
+  rec.interimResults=true;
+  const show=()=>{$('typed').textContent=v.base?v.base+' ':'';$('spoken').textContent=(v.said+' '+v.now).trim()||'…';$('ghost').scrollTop=$('ghost').scrollHeight};
+  rec.onresult=e=>{if(voice!==v)return;v.now=[...e.results].map(x=>x[0].transcript).join('').trim();show()};
+  rec.onerror=e=>{if(voice!==v||e.error==='no-speech')return;finish();add('error',e.error==='not-allowed'?'The microphone is blocked. Allow it in your browser settings.':'Voice typing stopped. Tap the microphone to try again.')};
+  // Restart after each pause, so listening lasts until you press stop
+  rec.onend=()=>{if(voice!==v)return;v.said=(v.said+' '+v.now).trim();v.now='';try{rec.start()}catch(e){finish()}};
+  box.hidden=true;$('ghost').hidden=false;$('mic').classList.add('on');$('mic').setAttribute('aria-label','Stop listening');$('mic').querySelector('use').setAttribute('href','#sq');
+  show();sync();
+  try{rec.start()}catch(e){finish()}
+}
+function finish(){
+  const v=voice;if(!v)return;voice=null;v.rec.abort();
+  box.value=[v.base,v.said,v.now].filter(Boolean).join(' ');
+  box.hidden=false;$('ghost').hidden=true;$('mic').classList.remove('on');$('mic').setAttribute('aria-label','Voice typing');$('mic').querySelector('use').setAttribute('href','#mici');
+  grow();
+}
+if(Speech){$('mic').hidden=false;$('mic').onclick=()=>voice?finish():listen()}
+$('form').onsubmit=e=>{e.preventDefault();
+  if(voice){finish();if(box.value.trim()||file)setTimeout(ask,400);return}
+  if(jobs.has(chat)&&!(box.value.trim()||file))stop();else ask()};
 box.oninput=grow;
 box.onkeydown=e=>{if(e.key==='Enter'&&!e.shiftKey&&!e.isComposing&&matchMedia('(pointer:fine)').matches){e.preventDefault();ask()}};
 $('pclose').onclick=closePanel;
@@ -486,15 +653,25 @@ $('name').value=data.name;$('len').value=data.len;$('who').textContent=data.name
 $('name').oninput=()=>{data.name=$('name').value.trim();$('who').textContent=data.name||'User';save();if(!chat)render()};
 $('len').onchange=()=>{data.len=$('len').value;save()};
 let armed=false;
-$('wipe').onclick=()=>{if(!armed){armed=true;$('wipe').textContent='Tap again to delete';return}[...jobs.keys()].forEach(stop);data.chats=[];chat=null;save();render();armed=false;$('wipe').textContent='Delete all chats';$('settings').close()};
+$('wipe').onclick=()=>{if(!armed){armed=true;$('wipe').textContent='Tap again to delete';return}[...jobs.keys()].forEach(stop);data.chats=[];chat=null;save();render();armed=false;$('wipe').textContent=tr(20);$('settings').close()};
 $('plus').onclick=()=>$('file').click();
-$('file').onchange=async()=>{const f=$('file').files[0];$('file').value='';if(!f)return;if(f.size>50000){add('error','That file is too large. Pick a text file under 50 KB.');return}file={name:f.name,text:await f.text()};chip()};
+$('file').onchange=async()=>{const f=$('file').files[0];$('file').value='';if(!f)return;
+  if(f.type.startsWith('image/')){
+    try{const b=await createImageBitmap(f),k=Math.min(1,1280/Math.max(b.width,b.height)),cv=document.createElement('canvas');cv.width=b.width*k;cv.height=b.height*k;const g=cv.getContext('2d');g.fillStyle='#fff';g.fillRect(0,0,cv.width,cv.height);g.drawImage(b,0,0,cv.width,cv.height);file={name:f.name,image:{mime:'image/jpeg',data:cv.toDataURL('image/jpeg',.85).split(',')[1]}};chip()}catch(e){add('error','That image could not be read. Try a JPG or PNG.')}
+    return;
+  }
+  if(f.size>50000){add('error','That file is too large. Pick a text file under 50 KB.');return}file={name:f.name,text:await f.text()};chip()};
 $('chip').onclick=()=>{file=null;chip()};
 narrow();render();sync();
 if(FUNCTION_URL.startsWith('PASTE'))add('error','Setup needed: paste your Supabase function URL into index.html.');
 else sample=gemini;
-$('notes').value=data.notes||'';
-$('notes').oninput=()=>{data.notes=$('notes').value;save()};
+drawMem();
+$('newmem').onkeydown=e=>{if(e.key!=='Enter'||e.isComposing)return;e.preventDefault();const v=$('newmem').value.trim();if(v){remember([v]);$('newmem').value=''}};
+$('lang').value=data.lang||'en';$('lang').onchange=()=>{data.lang=$('lang').value;save();translate();render()};
+translate();
+const jump=()=>{$('jump').hidden=!chat||log.scrollHeight-log.scrollTop-log.clientHeight<120};
+log.addEventListener('scroll',jump);new MutationObserver(jump).observe(log,{childList:true,subtree:true});
+$('jump').onclick=()=>log.scrollTo({top:log.scrollHeight,behavior:calm()?'auto':'smooth'});
 $('code').value=data.code||'';
 $('code').oninput=()=>{data.code=$('code').value.trim();save()};
 sync();
