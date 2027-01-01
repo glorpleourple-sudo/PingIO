@@ -4,6 +4,8 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>PingIO</title>
+<link rel="icon" type="image/png" href="icon.png">
+<link rel="apple-touch-icon" href="icon.png">
 <meta name="claude:search" content="A dark AI chatbot app called PingIO with a collapsible sidebar, searchable recent chats, a serif greeting and a rounded message bar. Type a message and the reply streams in. You can attach a text file and choose the reply length.">
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Newsreader:opsz,wght@6..72,400&display=swap" rel="stylesheet">
 <style>
@@ -119,6 +121,13 @@ dialog textarea{display:block;width:100%;margin-top:4px;padding:8px 10px;backgro
 .quick button,.quick a{padding:6px 14px;border:1px solid var(--line);border-radius:16px;background:var(--card);color:var(--text);text-decoration:none;font-size:14px}
 .link{width:100%;font-size:13px;color:var(--dim);overflow-wrap:anywhere}
 .link.bad{color:#ffa0a0}
+.main{isolation:isolate;overflow:hidden}
+.main::before,.main::after{content:"";position:absolute;pointer-events:none;z-index:-1;opacity:0;transition:opacity .6s}
+.main::before{inset:0;background:radial-gradient(#ffffff26 1px,transparent 1.5px) 0 0/22px 22px;-webkit-mask-image:radial-gradient(ellipse at 50% 40%,#000 20%,transparent 75%);mask-image:radial-gradient(ellipse at 50% 40%,#000 20%,transparent 75%)}
+.main::after{inset:-30%;background:radial-gradient(circle at 42% 43%,#b4b4b42e,transparent 26%),radial-gradient(circle at 59% 51%,#8c8c8c2e,transparent 24%);animation:drift 12s ease-in-out infinite alternate}
+.main:has(.empty)::before,.main:has(.empty)::after{opacity:1}
+@keyframes drift{from{transform:translate(-5%,-3%) scale(1)}to{transform:translate(6%,4%) scale(1.15)}}
+@media(prefers-reduced-motion:reduce){.main::after{animation:none}}
 </style>
 </head>
 <body>
@@ -423,6 +432,7 @@ async function nameChat(c){
   }catch(e){}
 }
 async function ask(){
+  if(!navigator.onLine){add('error','You are offline. Your saved chats still work. Send again when you are connected.');return}
   const text=box.value.trim();
   if(!(text||file)||!sample||jobs.has(chat))return;
   const from=log.querySelector('.empty .face')?.getBoundingClientRect();
@@ -488,6 +498,7 @@ $('notes').oninput=()=>{data.notes=$('notes').value;save()};
 $('code').value=data.code||'';
 $('code').oninput=()=>{data.code=$('code').value.trim();save()};
 sync();
+if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
 </script>
 </body>
 </html>
