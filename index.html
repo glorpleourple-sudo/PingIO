@@ -147,7 +147,7 @@ dialog textarea{display:block;width:100%;margin-top:4px;padding:8px 10px;backgro
 .lst label{display:flex;flex:1;gap:8px;align-items:center;min-width:0;margin:0}
 .lst label input{width:auto;margin:0}
 .cite{display:block;border-left:3px solid var(--line);padding-left:8px;margin-bottom:4px;font-size:12px;opacity:.7;overflow-wrap:anywhere}
-.re{display:block;margin-top:4px;padding:2px 0;border:0;background:none;color:inherit;font-size:12px;opacity:.6}
+.re{display:inline-block;margin-right:16px;margin-top:4px;padding:2px 0;border:0;background:none;color:inherit;font-size:12px;opacity:.6}
 .part+.part{margin-top:8px;padding-top:8px;border-top:1px solid var(--line)}
 #quoting{display:block;width:100%;text-align:left;font-size:12px;border:0;background:none;color:inherit;opacity:.8}
 #quoting[hidden]{display:none}
@@ -171,6 +171,53 @@ dialog textarea{display:block;width:100%;margin-top:4px;padding:8px 10px;backgro
 @keyframes wave{to{height:20px}}
 @media (prefers-reduced-motion:reduce){#wave.hearing i{animation:none;height:14px}}
 #undo{display:block;margin:0 auto 4px;border:0;background:none;color:inherit;font-size:12px;opacity:.8}
+.spin{display:inline-block;width:14px;height:14px;margin-right:5px;vertical-align:-2.5px;transform-origin:center}
+.spinning .spin{animation:turn .6s linear}
+@keyframes turn{to{transform:rotate(360deg)}}
+.cp{margin:0 8px 8px 0}
+#usage{position:absolute;z-index:5;top:10px;margin:0;left:50%;translate:-50% 0;width:min(320px,calc(100% - 112px));box-sizing:border-box;padding:3px 4px 3px 14px;border:1px solid var(--line);border-radius:19px;background:var(--card);font-size:12px;box-shadow:0 6px 20px #0006}
+#usage summary{height:30px;display:flex;align-items:center;gap:10px;list-style:none;cursor:pointer}
+#usage summary::-webkit-details-marker{display:none}
+.umeter{display:block;flex:1;height:6px;border-radius:3px;background:#ffffff1f;overflow:hidden}
+.umeter i{display:block;height:100%;border-radius:3px;background:linear-gradient(90deg,#8a8a86,#fff);transition:width .5s}
+.umeter.high i{background:#f2a93b}
+.umeter.full i{background:#e5383b}
+.ring{position:relative;display:grid;place-items:center;width:30px;height:30px;flex:none;font-size:9px}
+.ring::before{content:"";position:absolute;inset:0;border-radius:50%;background:conic-gradient(var(--fill,#fff) var(--pct),#ffffff1f 0);-webkit-mask:radial-gradient(farthest-side,#0000 calc(100% - 3px),#000 calc(100% - 2.5px));mask:radial-gradient(farthest-side,#0000 calc(100% - 3px),#000 calc(100% - 2.5px))}
+.more{margin:10px 10px 6px 0}
+.more .umeter{margin:5px 0 8px}
+#usage{transition:translate .6s cubic-bezier(.5,-.5,.7,1),visibility .6s}
+.main:not(:has(.empty)) #usage{translate:-50% calc(-100% - 40px);visibility:hidden}
+.spin svg{display:block}
+.chatrow .del{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;touch-action:none;transition:background .15s}
+.chatrow .del.holding{background:#fff;color:#111;transform:scale(1.25);transition:background .7s linear,transform .7s linear}
+#lock{position:fixed;inset:0;width:100%;height:100%;max-width:none;max-height:none;margin:0;border:0;padding:24px;box-sizing:border-box;background:#0f0f0f;color:#f5f5f2;text-align:center}
+#lock[open]{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px}
+#lock input,#pin{width:200px;padding:10px 14px;border-radius:14px;border:1px solid var(--line);background:var(--card);color:var(--text);font-size:18px;text-align:center}
+#lock button,#pinbtn{padding:8px 20px;border-radius:18px;border:1px solid var(--line)}
+#settings{width:min(480px,100%);max-height:90vh;padding:0 16px 20px;box-sizing:border-box;background:#161615;overflow-y:auto}
+#settings header{position:sticky;top:0;z-index:1;display:flex;justify-content:space-between;align-items:center;padding:14px 0;background:#161615}
+#settings header b{font-size:22px}
+#settings header button{background:#fff;color:#111;border-radius:18px;font-weight:600}
+#settings h3{margin:16px 12px 6px;font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:var(--dim)}
+#settings section{background:var(--card);border:1px solid var(--line);border-radius:16px;overflow:hidden}
+#settings section.pad{padding:12px 14px}
+#settings section>label:not(.stack):not([for]){display:flex;justify-content:space-between;align-items:center;gap:12px;margin:0;padding:10px 14px;color:var(--text)}
+#settings section>label+label:not(.stack){border-top:1px solid var(--line)}
+#settings section>label:not(.stack):not([for])>input,#settings section>label>select{width:55%;flex:none;margin:0;text-align:right}
+#settings .stack,#settings label[for]{display:block;margin:0 0 6px;color:var(--text)}
+#settings select option{background:#222;color:#fff}
+#mem{max-height:160px;overflow-y:auto}
+.pinrow{display:flex;gap:8px;align-items:center}
+#settings #pin{flex:1;min-width:0;width:auto;margin:0;font-size:15px}
+#settings #pin[hidden]{display:none}
+#pinmsg{font-size:12px;margin-top:6px;color:var(--dim)}
+#settings #wipe{display:block;width:100%;padding:13px;background:none;color:#ff6b6b;border-radius:0}
+@media(max-width:700px){#settings{width:100%;max-width:100%;height:100%;max-height:100%;margin:0;border:0;border-radius:0}}
+#acct #email{width:100%;margin:0 0 8px;box-sizing:border-box}
+#acct [hidden]{display:none}
+#acct button{padding:8px 16px;border-radius:18px;border:1px solid var(--line)}
+#amsg{margin-top:8px;font-size:13px;white-space:pre-line}
 </style>
 </head>
 <body>
@@ -187,6 +234,7 @@ dialog textarea{display:block;width:100%;margin-top:4px;padding:8px 10px;backgro
 <symbol id="tune" viewBox="0 0 24 24"><path d="M3 6h9M18 6h3M3 12h3M12 12h9M3 18h9M18 18h3"/><circle cx="15" cy="6" r="2.5"/><circle cx="9" cy="12" r="2.5"/><circle cx="15" cy="18" r="2.5"/></symbol>
 <symbol id="mici" viewBox="0 0 24 24"><path d="M9 6a3 3 0 0 1 6 0v5a3 3 0 0 1-6 0zM5 11a7 7 0 0 0 14 0M12 18v3"/></symbol>
 <symbol id="sq" viewBox="0 0 24 24"><rect x="7" y="7" width="10" height="10" rx="2" fill="currentColor"/></symbol>
+<symbol id="rt" viewBox="0 0 24 24"><path d="M20 12a8 8 0 1 1-2.4-5.7M20 3v5h-5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></symbol>
 <symbol id="up" viewBox="0 0 24 24"><path d="M12 19V5M6 11l6-6 6 6"/></symbol>
 <symbol id="stopi" viewBox="0 0 24 24"><rect x="7" y="7" width="10" height="10" rx="2"/></symbol>
 </svg>
@@ -203,6 +251,7 @@ dialog textarea{display:block;width:100%;margin-top:4px;padding:8px 10px;backgro
 </aside>
 <div class="main">
 <button class="icon" id="open" aria-label="Open sidebar"><svg class="i"><use href="#panel"/></svg></button>
+<details id="usage"><summary></summary><div class="more"></div></details>
 <main id="log" aria-live="polite"></main>
 <div id="jw"><button type="button" class="icon" id="jump" aria-label="Jump to latest" hidden><svg class="i"><use href="#up"/></svg></button></div>
 <button type="button" id="quoting" hidden></button>
@@ -222,16 +271,26 @@ dialog textarea{display:block;width:100%;margin-top:4px;padding:8px 10px;backgro
 </div>
 <div id="side" role="dialog" aria-label="Progress"><div class="top"><b id="ptitle"></b><button type="button" class="icon" id="pclose" aria-label="Close panel"><svg class="i"><use href="#plusi"/></svg></button></div><div class="meter"><i id="pfill"></i></div><small id="pcount"></small><div id="psteps"></div></div>
 <dialog id="settings"><form method="dialog" style="all:unset">
-<b>Settings</b>
-<label>Your name<input id="name" maxlength="30"></label>
-<label>Access code<input id="code" type="password" autocomplete="off"></label>
+<header><b>Settings</b><button>Done</button></header>
+<h3>Account</h3><section class="pad" id="acct">
+<input id="email" type="email" placeholder="Email" autocomplete="email" aria-label="Email">
+<div class="pinrow"><button type="button" id="signup">Sign up</button><button type="button" id="signin">Sign in</button><button type="button" id="signout">Sign out</button></div>
+<div id="amsg" role="status"></div></section>
+<h3>Profile</h3><section>
+<label>Your name<input id="name" maxlength="30" placeholder="Add your name"></label>
+<label>Access code<input id="code" type="password" autocomplete="off" placeholder="Required"></label></section>
+<h3>Chat</h3><section>
 <label>Reply length<select id="len"><option value="short">Short</option><option value="normal" selected>Normal</option><option value="detailed">Detailed</option></select></label>
-<label>Language<select id="lang"><option value="en">English</option><option value="es">Español</option><option value="fr">Français</option><option value="pt">Português</option></select></label>
-<label>Saved memories<input id="newmem" maxlength="200" placeholder="Add a memory, then press Enter"></label><div id="mem" style="max-height:160px;overflow-y:auto;margin-bottom:12px"></div>
-<button>Done</button> <button type="button" id="wipe">Delete all chats</button>
+<label>Language<select id="lang"><option value="en">English</option><option value="es">Español</option><option value="fr">Français</option><option value="pt">Português</option></select></label></section>
+<h3>Memory</h3><section class="pad">
+<label class="stack">Saved memories<input id="newmem" maxlength="200" placeholder="Add a memory, then press Enter"></label><div id="mem"></div></section>
+<h3>Privacy</h3><section class="pad">
+<label for="pin">PIN lock (4 to 8 digits)</label><div class="pinrow"><input id="pin" type="password" inputmode="numeric" maxlength="8" autocomplete="off"><button type="button" id="pinbtn"></button></div><div id="pinmsg" role="status"></div></section>
+<h3>Data</h3><section><button type="button" id="wipe">Delete all chats</button></section>
 </form></dialog>
 <dialog id="help"><form method="dialog" style="all:unset"><b>Help</b><p style="margin:10px 0">Type a message and press the arrow. Use the plus button to attach a text file. Use the square button to stop a reply. Chats are saved in this browser.</p><button>Close</button></form></dialog>
 <dialog id="preview"><iframe id="frame" sandbox="allow-scripts" title="Preview"></iframe><form method="dialog" style="all:unset"><button id="pvclose">Close</button></form></dialog>
+<dialog id="lock" aria-label="App locked"><b>PingIO is locked</b><input id="unlockpin" type="password" inputmode="numeric" maxlength="8" autocomplete="off" aria-label="PIN"><button type="button" id="unlock">Unlock</button><div id="lockmsg" role="status"></div><button type="button" id="forgot">Forgot PIN</button></dialog>
 <script>
 // Paste your Supabase function URL here. Never put your Gemini key in this file.
 const FUNCTION_URL='https://vqwylqwnzlfmvubypovk.supabase.co/functions/v1/chat';
@@ -259,6 +318,7 @@ const jobs=new Map();
 const $=id=>document.getElementById(id),log=$('log'),box=$('box'),send=$('send');
 const KEY='exuberant';
 let data={chats:[],name:'',len:'normal'},chat=null,sample=null,file=null;
+let voice=null,quoting=null,locked=false; // declared early because startup code reads them
 try{Object.assign(data,JSON.parse(localStorage.getItem(KEY)))}catch(e){}
 try{const old=JSON.parse(localStorage.getItem('nova-chat'));if(old?.length&&!data.chats.length){data.chats=[{title:old[0].content.slice(0,40),msgs:old}];localStorage.removeItem('nova-chat')}}catch(e){}
 const save=()=>{data.chats=data.chats.slice(0,30);try{localStorage.setItem(KEY,JSON.stringify(data))}catch(e){}};
@@ -279,7 +339,7 @@ function translate(){
   box.placeholder=tr(5);document.querySelector('#settings b').textContent=tr(3);
   [['name',10],['code',11],['len',12],['lang',16],['newmem',17]].forEach(([id,i])=>label($(id).parentNode,i));
   [...$('len').options].forEach((o,i)=>o.textContent=tr(13+i));$('newmem').placeholder=tr(18);
-  document.querySelector('#settings button:not(#wipe):not(.x)').textContent=tr(19);$('wipe').textContent=tr(20);
+  document.querySelector('#settings button:not(#wipe):not(#pinbtn):not(.x)').textContent=tr(19);$('wipe').textContent=tr(20);
   document.querySelector('#help b').textContent=tr(4);document.querySelector('#help p').textContent=tr(22);
   document.querySelector('#help button').textContent=$('pvclose').textContent=tr(21);
 }
@@ -406,10 +466,113 @@ function listCard(name,box){
   if(!items.length)box.append(el('div','mem','Empty'));
   return box;
 }
-let quoting=null;
 function setQuote(q){quoting=q;$('quoting').hidden=!q;$('quoting').textContent=q?'Replying to: '+q+' (tap to cancel)':''}
 $('quoting').onclick=()=>setQuote(null);
+function copyButton(text,cls){
+  const b=el('button',cls,'Copy');b.type='button';
+  b.onclick=()=>navigator.clipboard.writeText(text).then(()=>b.textContent='Copied',()=>b.textContent='Could not copy').finally(()=>setTimeout(()=>b.textContent='Copy',1500));
+  return b;
+}
+function retryButton(c,m){
+  const b=el('button','re retry',''),icon=el('span','spin','');b.type='button';icon.innerHTML='<svg viewBox="0 0 24 24" width="14" height="14" aria-hidden="true"><use href="#rt"/></svg>';b.append(icon,'Retry');
+  b.onclick=()=>{if(b.disabled||!sample)return;if(blocked()){add('error',blocked());return}b.disabled=true;b.classList.add('spinning');
+    // Let the icon turn once before the old reply is replaced
+    setTimeout(()=>{if(jobs.has(c)||c.msgs.at(-1)!==m||!data.chats.includes(c))return;c.msgs.pop();save();if(chat===c)render();respond(c)},600)};
+  return b;
+}
+// Usage is counted in characters. A week's allowance is two full days.
+const DAY_LIMIT=20000,WEEK_LIMIT=DAY_LIMIT*2,WEEK=7*864e5;
+function usage(){
+  const now=Date.now(),today=new Date().toDateString(),u=data.usage||(data.usage={day:today,used:0,start:now,total:0,until:0});
+  if(u.day!==today){u.day=today;u.used=0}
+  if(u.until?now>=u.until:now-u.start>=WEEK){u.start=now;u.total=0;u.until=0;u.used=0}
+  return u;
+}
+function spend(n){const u=usage();u.used+=n;u.total+=n;if(u.total>=WEEK_LIMIT&&!u.until)u.until=Date.now()+WEEK;save();drawUsage()}
+function blocked(){
+  const u=usage();
+  if(u.until)return 'You have used this week’s limit. It resets on '+new Date(u.until).toLocaleString([],{weekday:'long',month:'short',day:'numeric',hour:'numeric',minute:'2-digit'})+'.';
+  return u.used>=DAY_LIMIT?'You have used today’s limit. It resets at midnight.':'';
+}
+function meter(name,n,max){
+  const pct=Math.min(100,Math.round(n/max*100)),m=el('span','umeter'+(pct>=100?' full':pct>=80?' high':''),''),fill=el('i','','');
+  fill.style.width=pct+'%';m.append(fill);m.setAttribute('role','meter');m.setAttribute('aria-label',name+' usage');m.setAttribute('aria-valuenow',pct);
+  return {m,pct};
+}
+function drawUsage(){
+  const u=usage(),top=$('usage').querySelector('summary'),more=$('usage').querySelector('.more');
+  const day=meter('Today',u.used,DAY_LIMIT),week=meter('This week',u.total,WEEK_LIMIT);
+  const ring=el('span','ring',day.pct+'%');ring.style.setProperty('--pct',day.pct+'%');
+  if(day.pct>=80)ring.style.setProperty('--fill',day.pct>=100?'#e5383b':'#f2a93b');
+  top.textContent='';top.append(day.m,ring);
+  more.textContent='';more.append(el('div','','This week: '+week.pct+'% used'),week.m,el('div','',blocked()||'Today’s usage resets at midnight.'));
+}
+drawUsage();setInterval(drawUsage,60000);
+// PIN lock: a privacy screen. Saved chats are not encrypted.
+const hash=async(pin,salt)=>Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(salt+pin))),b=>b.toString(16).padStart(2,'0')).join('');
+let left=0,tries=0,erase=false;
+function lock(){
+  if(!data.pin)return;locked=true;if(voice)finish();
+  document.querySelectorAll('dialog[open]').forEach(d=>{if(d.id!=='lock')d.close()});
+  $('unlockpin').value='';$('lockmsg').textContent='';if(!$('lock').open)$('lock').showModal();
+}
+$('lock').oncancel=e=>e.preventDefault();
+$('lock').onclose=()=>{if(locked)$('lock').showModal()};
+$('unlock').onclick=async()=>{
+  if($('unlock').disabled)return;
+  if(await hash($('unlockpin').value,data.pin.salt)===data.pin.hash){locked=false;tries=0;$('lock').close();return}
+  $('unlockpin').value='';$('lockmsg').textContent='Wrong PIN';
+  if(++tries>=5){tries=0;$('unlock').disabled=true;$('lockmsg').textContent='Too many tries. Wait 30 seconds.';setTimeout(()=>{$('unlock').disabled=false;$('lockmsg').textContent=''},30000)}
+};
+$('unlockpin').onkeydown=e=>{if(e.key==='Enter')$('unlock').click()};
+$('forgot').onclick=()=>{
+  if(!erase){erase=true;$('forgot').textContent='Tap again to erase all app data';setTimeout(()=>{erase=false;$('forgot').textContent='Forgot PIN'},4000);return}
+  [...jobs.keys()].forEach(stop);localStorage.removeItem(KEY);location.reload();
+};
+const drawPin=()=>{$('pinbtn').textContent=data.pin?'Remove PIN':'Set PIN';$('pin').hidden=!!data.pin};
+$('pinbtn').onclick=async()=>{
+  if(data.pin){delete data.pin;$('pinmsg').textContent='PIN removed.'}
+  else{const v=$('pin').value;if(!/^\d{4,8}$/.test(v)){$('pinmsg').textContent='Use 4 to 8 digits.';return}
+    const salt=String(Math.random());data.pin={salt,hash:await hash(v,salt)};$('pin').value='';$('pinmsg').textContent='PIN set. It locks when you reopen the app.'}
+  save();drawPin();
+};
+$('pin').onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();$('pinbtn').click()}};
+document.addEventListener('visibilitychange',()=>{if(document.hidden)left=Date.now();else if(left&&Date.now()-left>60000)lock()});
+drawPin();lock();
+// Sign up and sign in, approved in IOGuard
+const rpc=async(name,body)=>{const r=await fetch('https://vqwylqwnzlfmvubypovk.supabase.co/rest/v1/rpc/'+name,{method:'POST',headers:{apikey:'sb_publishable_bwD5tkjr08Xke47yWMSsLg_8sZpc5e6','Content-Type':'application/json'},body:JSON.stringify(body)});const t=await r.text(),d=t?JSON.parse(t):null;if(!r.ok)throw new Error(d?.message||'Request failed');return d};
+let round=0,linkCode='';
+function drawAccount(msg){
+  const on=!!data.account;$('email').hidden=$('signup').hidden=$('signin').hidden=on;$('signout').hidden=!on;
+  $('amsg').textContent=msg||(on?'Signed in as '+data.account:'');
+}
+async function wait(mine,check){
+  for(let i=0;i<150&&mine===round;i++){if(await check())return;await new Promise(x=>setTimeout(x,2000))}
+}
+$('signup').onclick=async()=>{
+  const mine=++round,mail=$('email').value.trim().toLowerCase();drawAccount('Creating your account…');
+  try{
+    linkCode='ioguard:link:'+await rpc('io_signup',{p_email:mail});if(mine!==round)return;
+    $('amsg').textContent='Open IOGuard and link this email within 5 minutes.';
+    await wait(mine,async()=>{if(!await rpc('io_linked',{p_code:linkCode.slice(13)}))return false;data.account=mail;save();drawAccount();return true});
+  }catch(e){if(mine===round)drawAccount(e.message)}
+};
+$('signin').onclick=async()=>{
+  const mine=++round,mail=$('email').value.trim().toLowerCase();drawAccount('Sending request…');
+  try{
+    const q=await rpc('io_request',{p_email:mail,p_info:/Mobi/.test(navigator.userAgent)?'A phone':'A computer'});if(mine!==round)return;
+    $('amsg').textContent='Open IOGuard and tap '+q.num;
+    await wait(mine,async()=>{const st=await rpc('io_status',{p_id:q.id,p_secret:q.secret});if(st==='pending')return false;
+      if(st==='approved'){data.account=mail;save();drawAccount()}else drawAccount(st==='denied'?'Sign in was declined.':'The request expired. Try again.');return true});
+  }catch(e){if(mine===round)drawAccount(e.message)}
+};
+$('signout').onclick=()=>{round++;delete data.account;save();drawAccount()};
+$('email').onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();$('signin').click()}};
+drawAccount();
 function decorate(d,m){
+  if(!m.role||m.role==='user')document.querySelectorAll('.retry').forEach(x=>x.remove());
+  if(m.role==='assistant'&&!m.failed&&!d.querySelector(':scope>.copy'))d.append(copyButton(m.content.replace(/^\(Next message\)[ \t]*$/gm,''),'re copy'));
+  if(m.role==='assistant'&&chat?.msgs.at(-1)===m&&!d.querySelector(':scope>.retry'))d.append(retryButton(chat,m));
   if(m.quote&&!d.querySelector(':scope>.cite'))d.prepend(el('span','cite',m.quote));
   if(d.querySelector(':scope>.re'))return;
   const b=el('button','re','Reply');b.type='button';
@@ -484,7 +647,7 @@ function paintOne(node,text){
   text.split('```').forEach((part,i)=>{
     if(!(i%2)){const t=el('div','md','');t.innerHTML=fmt(part);node.append(t);return}
     const nl=part.indexOf('\n'),code=part.slice(nl+1);
-    node.append(el('pre','',code));
+    node.append(el('pre','',code),copyButton(code,'pv cp'));
     if(/^(html|svg)$/i.test(part.slice(0,nl).trim())){
       const b=el('button','pv',tr(23));b.type='button';
       b.onclick=()=>{$('frame').srcdoc='<!doctype html><meta http-equiv="Content-Security-Policy" content="default-src \'none\'; script-src \'unsafe-inline\'; style-src \'unsafe-inline\'; img-src data:">'+code;$('preview').showModal()};
@@ -557,9 +720,15 @@ function list(){
   data.chats.filter(c=>c.msgs.some(m=>m.content.toLowerCase().includes(q))).forEach(c=>{
     const b=el('button','row'+(c===chat?' on':''),c.title);if(jobs.has(c)||c.unread){const dot=el('i','dot'+(jobs.has(c)?' wait':''),'');dot.title=jobs.has(c)?'Replying':'Reply ready';b.prepend(dot)}b.onclick=()=>{chat=c;render();sync();narrow()};
     const wrap=el('div','chatrow',''),del=el('button','del','✕');del.type='button';del.setAttribute('aria-label','Delete chat: '+c.title);
-    // First tap asks, second tap deletes
-    del.onclick=()=>{if(!del.classList.contains('sure')){del.classList.add('sure');del.textContent='Delete?';setTimeout(()=>{del.classList.remove('sure');del.textContent='✕'},3000);return}
-      stop(c);data.chats=data.chats.filter(x=>x!==c);save();if(c===chat){chat=null;setQuote(null);render();sync()}else list()};
+    // Hold the ✕ to delete, so a stray tap does nothing
+    let timer;
+    const remove=()=>{stop(c);data.chats=data.chats.filter(x=>x!==c);save();if(c===chat){chat=null;setQuote(null);render();sync()}else list()};
+    const letGo=()=>{clearTimeout(timer);del.classList.remove('holding')};
+    del.onpointerdown=()=>{del.classList.add('holding');timer=setTimeout(remove,700)};
+    del.onpointerup=del.onpointercancel=del.onpointerleave=letGo;
+    del.oncontextmenu=e=>e.preventDefault();
+    // Keyboard and screen reader users cannot hold, so they press twice
+    del.onclick=e=>{if(e.detail)return;if(del.classList.contains('sure'))remove();else{del.classList.add('sure');del.textContent='Delete?'}};
     wrap.append(b,del);$('list').append(wrap)});
 }
 function render(){
@@ -588,11 +757,12 @@ async function ask(){
   if(!navigator.onLine){add('error','You are offline. Your saved chats still work. Send again when you are connected.');return}
   const text=box.value.trim();
   if(!(text||file)||!sample)return;
+  if(blocked()){add('error',blocked());return}
   const from=log.querySelector('.empty .face')?.getBoundingClientRect();
   if(!chat){chat={title:(text||file.name).slice(0,40),msgs:[]};data.chats.unshift(chat);log.textContent=''}
   const c=chat,shown=(text+(file?'\nAttached: '+file.name:'')).trim();
   const img=file?.image,msg={role:'user',show:shown,content:img?(text||'Describe this image.')+'\n\n[Attached image: '+file.name+']':file?text+'\n\nAttached file '+file.name+':\n'+file.text:text};
-  if(img)pics.set(msg,img);if(quoting)msg.quote=quoting;setQuote(null);
+  if(img)pics.set(msg,img);spend(msg.content.length+(img?1000:0));if(quoting)msg.quote=quoting;setQuote(null);
   log.querySelectorAll('.quick button').forEach(b=>b.remove());box.value='';file=null;chip();$('undo').hidden=true;
   if(jobs.has(c)){(c.waiting=c.waiting||[]).push(msg);showUser(msg);save();grow();return}
   flush(c);c.msgs.push(msg);showUser(msg);respond(c,from);
@@ -601,12 +771,12 @@ async function respond(c,from){
   const out=c===chat?add('assistant',''):el('div','msg assistant',''),mine=new AbortController(),job={ctrl:mine,out};jobs.set(c,job);grow();list();const fresh=bubble(out,[],'',true);fly(fresh.querySelector('.face'),from);log.scrollTop=log.scrollHeight;
   let input=c.msgs.slice(-20);
   while(input[0].role!=='user')input.shift();
-  const rule='(You are PingIO, a friendly text assistant. Help with writing, questions, ideas and everyday tasks, and with code when asked. You cannot run code, so never claim to or invent output. Format with Markdown when it helps: headings, bold, italics, bullet or numbered lists, inline code and fenced code blocks with a language tag. No tables. When the request is a task with several steps (a plan, project or how-to), also put one line on its own in exactly this form: (Progress: Short title | First step | Second step | Third step) with 2 to 8 short steps. The app turns it into a checklist the person ticks off. Begin every reply with 1 to 4 short status lines saying what you are doing for this request, each on its own line in exactly this form: (Status: Analyzing the problem...) After the status lines, put one line on its own to set your face, in exactly this form: (Face: Happy) choosing one of Neutral, Thinking, Happy, Sad, Surprised or Confused to suit the reply. Sometimes, when the message really calls for it, you may also react to it with one emoji on its own line, in exactly this form: (React: 👍) When the person shares a lasting fact or preference, or asks you to remember something, save it with one line on its own: (Remember: the fact). Never save passwords or keys. You cannot see saved notes unless you ask: when they could help, reply with only the line (Check notes) and the app will send them to you. Other lines you may use, each on its own line: (Forget: exact note text) removes an outdated note, so check notes first to get its wording. (Check time) gets the date and time, and (Search chats: one keyword) searches older chats; for either, reply with only that line and the app will send the result. (File: name.txt) offers your answer as a download, so then write only the file contents. (Buttons: First | Second) offers up to 4 short replies the person can tap, when useful. For any arithmetic, reply with only (Calculate: 18.5 * 12), using numbers, + - * / ^ and brackets, and the app sends you the result. To share a website, never write the address in the text; use its own line: (Link: Name | https://address). The app safety-checks it. To show where a place is, add its own line: (Map: place name, city, country), along with a short sentence about it. For running lists such as groceries, add items with their own line: (List: Name | item, item), along with a short sentence; (List: Name) just shows it. To read the lists, reply with only (Check lists). Each of the person’s messages starts with a number like [#3]; never write those numbers in your text. Several may arrive together, so answer them all. Only when it would otherwise be unclear which message you mean, add the line (Reply to: 3); usually do not. To send your answer as separate short messages, put the line (Next message) between them, only when it reads better that way. Then write the answer. Reply length: '+data.len+'. Reply in the language the person writes in; if unclear, use '+tr(24)+'.)\n\n';
+  const rule='(You are PingIO, an enthusiastic, upbeat and playful text assistant. Show real excitement, but keep answers clear and do not overdo exclamation marks. When someone greets you playfully or with a rhyme or nickname, play along with a rhyme of your own: for example, if they say “Hello Bello!”, answer “Hello Jello! What’s up?”. Drop the jokes and be calm and caring when the topic is serious, sad or worrying. Help with writing, questions, ideas and everyday tasks, and with code when asked. You cannot run code, so never claim to or invent output. Format with Markdown when it helps: headings, bold, italics, bullet or numbered lists, inline code and fenced code blocks with a language tag. No tables. When the request is a task with several steps (a plan, project or how-to), also put one line on its own in exactly this form: (Progress: Short title | First step | Second step | Third step) with 2 to 8 short steps. The app turns it into a checklist the person ticks off. Begin every reply with 1 to 4 short status lines saying what you are doing for this request, each on its own line in exactly this form: (Status: Analyzing the problem...) After the status lines, put one line on its own to set your face, in exactly this form: (Face: Happy) choosing one of Neutral, Thinking, Happy, Sad, Surprised or Confused to suit the reply. Sometimes, when the message really calls for it, you may also react to it with one emoji on its own line, in exactly this form: (React: 👍) When the person shares a lasting fact or preference, or asks you to remember something, save it with one line on its own: (Remember: the fact). Never save passwords or keys. You cannot see saved notes unless you ask: when they could help, reply with only the line (Check notes) and the app will send them to you. Other lines you may use, each on its own line: (Forget: exact note text) removes an outdated note, so check notes first to get its wording. (Check time) gets the date and time, and (Search chats: one keyword) searches older chats; for either, reply with only that line and the app will send the result. (File: name.txt) offers your answer as a download, so then write only the file contents. (Buttons: First | Second) offers up to 4 short replies the person can tap, when useful. For any arithmetic, reply with only (Calculate: 18.5 * 12), using numbers, + - * / ^ and brackets, and the app sends you the result. To share a website, never write the address in the text; use its own line: (Link: Name | https://address). The app safety-checks it. To show where a place is, add its own line: (Map: place name, city, country), along with a short sentence about it. For running lists such as groceries, add items with their own line: (List: Name | item, item), along with a short sentence; (List: Name) just shows it. To read the lists, reply with only (Check lists). Each of the person’s messages starts with a number like [#3]; never write those numbers in your text. Several may arrive together, so answer them all. Only when it would otherwise be unclear which message you mean, add the line (Reply to: 3); usually do not. To send your answer as separate short messages, put the line (Next message) between them, only when it reads better that way. Then write the answer. Reply length: '+data.len+'. Reply in the language the person writes in; if unclear, use '+tr(24)+'.)\n\n';
   const asked=[];
   input=input.map((m,i)=>({role:m.role,image:pics.get(m),content:(i?'':rule)+(m.role==='user'?'[#'+asked.push(m)+'] '+(m.quote?'(Replying to: "'+m.quote+'") ':''):'')+m.content+(m.prog?'\n(Progress: '+[m.prog.title,...m.prog.items].join(' | ')+')':'')}));
   let reply='',steps=[],raw='',prog=null,mood=null;
   const show=(t,busy=true)=>{if(jobs.get(c)!==job)return;raw=t;const parsed=parse(t);steps=parsed.steps;reply=parsed.body;prog=prog||parsed.prog;mood=parsed.mood||mood;if(parsed.emoji){const u=c.msgs.findLast(m=>m.role==='user');u.react=parsed.emoji;if(out.previousElementSibling)react(out.previousElementSibling,u.react)}const near=log.scrollHeight-log.scrollTop-log.clientHeight<60;bubble(out,steps,reply,busy,mood);if(prog)card(out,prog);if(near&&chat===c)log.scrollTop=log.scrollHeight};
-  const done=()=>{if((reply||prog)&&c.msgs.at(-1).role==='user')c.msgs.push({role:'assistant',content:reply,steps,prog,mood,file:job.file,buttons:job.buttons,links:job.links,maps:job.maps,lists:job.lists,quote:job.quote});save()};
+  const done=()=>{if((reply||prog)&&c.msgs.at(-1).role==='user')c.msgs.push({role:'assistant',content:reply,steps,prog,mood,file:job.file,buttons:job.buttons,links:job.links,maps:job.maps,lists:job.lists,quote:job.quote,failed:job.failed});if(!job.failed)spend(reply.length);save()};
   mine.signal.addEventListener('abort',()=>{done();bubble(out,steps,reply||'Stopped.',false)});
   try{
     const r=await sample(input,{signal:mine.signal,cache:false,onText:({text})=>show(text)});
@@ -625,6 +795,7 @@ async function respond(c,from){
     if(jobs.get(c)===job){
       if(e.text)show(e.text,false);else bubble(out,steps,'',false);
       const problem=(e.code==='rate_limited'?'Too many messages right now. Wait a minute, then try again.':e.code==='not_granted'?'Wrong access code. Enter it in Settings, then send again.':'The reply failed. Send your message again.');
+      job.failed=true;
       if(!reply){reply=problem;paint(out.querySelector(':scope>.body')||out,problem)}
     }
   }
@@ -635,7 +806,6 @@ async function respond(c,from){
 }
 // Voice typing: words stay gray until stop or send
 const Speech=window.SpeechRecognition||window.webkitSpeechRecognition;
-let voice=null;
 // Spoken punctuation, per language
 const marks={
 en:{'new line':'\n','question mark':'?','exclamation mark':'!','exclamation point':'!','full stop':'.','period':'.','comma':',','colon':':'},
