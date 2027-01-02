@@ -47,9 +47,11 @@ h1{display:flex;align-items:center;gap:12px}
 <div id="ask" class="card" hidden><div class="info"><b>Sign in to PingIO?</b><div id="who"></div><small>Tap the number shown in PingIO.</small><div id="nums"></div><button id="deny">Decline</button></div></div>
 <div id="link" class="card"><div class="info">
 <input id="mail" type="email" placeholder="Your email" autocomplete="email" aria-label="Your email">
+<input id="lcode" placeholder="Link code from PingIO, like AB3D-7KMP" autocomplete="off" autocapitalize="characters" spellcheck="false" aria-label="Link code">
 <button class="main" id="go">Link this phone</button></div></div>
 <p id="msg" role="status"></p>
-<small>Sign up in PingIO first, then link within 5 minutes. Keep IOGuard open to approve sign-ins.</small>
+<small>Sign up in PingIO first. It shows a link code: enter your email and that code here within 5 minutes. Keep IOGuard open to approve sign-ins.</small>
+<p><a href="iokeys.html" style="color:#f5f5f2">Open IOKeys</a> <small>to save API keys and approve key uses.</small></p>
 <script>
 const $=id=>document.getElementById(id);
 $('logo').src=document.querySelector('link[rel=icon]').href;
@@ -59,8 +61,8 @@ const DEV='ioguard-device';
 let device=localStorage.getItem(DEV),current=null;
 $('go').onclick=async()=>{
   if(!device){device=crypto.randomUUID()+crypto.randomUUID();localStorage.setItem(DEV,device)}
-  try{const mail=await rpc('io_link_email',{p_email:$('mail').value,p_device:device});
-    say(mail?'Linked to '+mail+'.':'Could not link. Sign up in PingIO first, then try within 5 minutes.');if(mail)$('mail').value=''}
+  try{const mail=await rpc('io_link',{p_email:$('mail').value,p_code:$('lcode').value,p_device:device});
+    say(mail?'Linked to '+mail+'.':'Could not link. Check the email and the link code PingIO shows, and link within 5 minutes.');if(mail){$('mail').value='';$('lcode').value=''}}
   catch(e){say(e.message)}
 };
 async function answer(n){const id=current;$('ask').hidden=true;try{await rpc('io_answer',{p_device:device,p_id:id,p_num:n});say(n===null?'Declined.':'Answer sent.')}catch(e){say(e.message)}}

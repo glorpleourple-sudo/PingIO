@@ -1,0 +1,196 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<title>IOKeys</title>
+<link rel="icon" href="iokeys-icon.png">
+<link rel="apple-touch-icon" href="iokeys-icon.png">
+<style>
+:root{color-scheme:dark}
+body{margin:0 auto;max-width:440px;padding:16px 16px 40px;background:#0f0f0f;color:#f5f5f2;font:16px system-ui,sans-serif;min-height:100vh;box-sizing:border-box;isolation:isolate;overflow-x:hidden}
+h1{font-size:22px;display:flex;align-items:center;gap:12px;margin-bottom:6px}
+h2{font-size:15px;color:#999;font-weight:600;margin:22px 4px 6px}
+button,input,select{font:inherit;color:inherit;border:1px solid #333;border-radius:14px;background:#1d1c1b;padding:12px 16px}
+input,select{display:block;width:100%;box-sizing:border-box;margin-bottom:8px}
+button{cursor:pointer}
+button:disabled{opacity:.5}
+.main{width:100%;background:#fff;color:#111;font-weight:600}
+.card{background:#1a1918;border:1px solid #2c2b29;border-radius:18px;padding:14px;margin:10px 0;overflow-wrap:anywhere}
+.row{display:flex;align-items:center;gap:10px}
+.grow{flex:1;min-width:0}
+.ask{border-color:#fff3}
+.ask b{font-size:18px}
+.btns{display:flex;flex-direction:column;gap:8px;margin-top:12px}
+.deny{color:#ff6b6b}
+.small{padding:6px 12px;font-size:14px}
+.del{user-select:none;-webkit-user-select:none;touch-action:none}
+.del.holding{background:#e5383b;transition:background .7s linear}
+pre{white-space:pre-wrap;background:#111;border-radius:12px;padding:10px;margin:8px 0 0;font:13px ui-monospace,monospace;color:#ccc;max-height:140px;overflow:auto}
+small,.muted{color:#999}
+.url{font:13px ui-monospace,monospace;background:#111;border-radius:12px;padding:10px;margin:8px 0;word-break:break-all;user-select:all}
+ol{padding-left:20px;margin:8px 0}
+li{margin:4px 0}
+.log{font-size:14px;padding:10px 0;border-bottom:1px solid #2c2b29}
+.log:last-child{border:0}
+.ok{color:#8fd694}.bad{color:#ff6b6b}
+[hidden]{display:none!important}
+a{color:#f5f5f2}
+body::before,body::after{content:"";position:fixed;pointer-events:none;z-index:-1}
+body::before{inset:0;background:radial-gradient(#ffffff26 1px,transparent 1.5px) 0 0/22px 22px;-webkit-mask-image:radial-gradient(ellipse at 50% 40%,#000 20%,transparent 75%);mask-image:radial-gradient(ellipse at 50% 40%,#000 20%,transparent 75%)}
+body::after{inset:-30%;background:radial-gradient(circle at 42% 43%,#b4b4b42e,transparent 26%),radial-gradient(circle at 59% 51%,#8c8c8c2e,transparent 24%);animation:drift 12s ease-in-out infinite alternate}
+@keyframes drift{from{transform:translate(-5%,-3%) scale(1)}to{transform:translate(6%,4%) scale(1.15)}}
+@media(prefers-reduced-motion:reduce){body::after{animation:none!important}}
+</style>
+</head>
+<body>
+<h1><img src="iokeys-icon.png" alt="" width="44" height="44">IOKeys</h1>
+<small>Your API keys stay locked in your Supabase. Apps ask to use a key, you allow it here, and only the answer goes back.</small>
+
+<div id="unlinked" class="card" hidden>This phone isn't linked yet. <a href="ioguard.html">Link it in IOGuard</a> first, then come back.</div>
+
+<div id="app" hidden>
+<div id="asks"></div>
+
+<h2>Your keys</h2>
+<div id="keys"></div>
+<details class="card" id="addbox">
+<summary>Add a key</summary>
+<p class="muted" style="margin:8px 0">Type or paste the key here yourself. Once saved, no one can see it again, not even you.</p>
+<input id="kname" maxlength="40" placeholder="Name, like IOKey 1" aria-label="Key name">
+<select id="kprov" aria-label="Provider"><option value="gemini">Google Gemini</option></select>
+<input id="ksecret" type="password" autocomplete="off" spellcheck="false" placeholder="Paste your key" aria-label="API key">
+<button class="main" id="ksave">Save key</button>
+</details>
+
+<h2>Allowed for 1 hour</h2>
+<div id="grants"></div>
+
+<h2>Claude</h2>
+<div id="links"></div>
+<div class="card" id="newlink" hidden>
+<b>Your Claude connector link</b>
+<p class="muted" style="margin:8px 0">This shows only once. Copy it now and paste it into Claude's connector settings, never into a chat.</p>
+<div class="url" id="linkurl"></div>
+<button class="main" id="copy">Copy link</button>
+<ol class="muted">
+<li>Open the Claude app and tap your profile, then Settings.</li>
+<li>Tap Connectors, then Add custom connector.</li>
+<li>Name it IOKeys, paste the link as the URL, and tap Add.</li>
+<li>In a chat, ask Claude to use IOKeys. Allow it here when asked.</li>
+</ol>
+<button id="hidelink">Done</button>
+</div>
+<button id="mklink" style="width:100%">Connect Claude</button>
+
+<h2>Usage log</h2>
+<div class="card" id="log"><span class="muted">Nothing yet.</span></div>
+</div>
+<p id="msg" role="status"></p>
+<small>Keep IOKeys open to answer requests. <a href="ioguard.html">IOGuard</a></small>
+
+<script>
+const $=id=>document.getElementById(id);
+const MCP='https://vqwylqwnzlfmvubypovk.supabase.co/functions/v1/iokeys-mcp/';
+const rpc=async(name,body)=>{const r=await fetch('https://vqwylqwnzlfmvubypovk.supabase.co/rest/v1/rpc/'+name,{method:'POST',headers:{apikey:'sb_publishable_bwD5tkjr08Xke47yWMSsLg_8sZpc5e6','Content-Type':'application/json'},body:JSON.stringify(body)});const t=await r.text(),d=t?JSON.parse(t):null;if(!r.ok)throw new Error(d?.message||'Request failed');return d};
+const say=t=>$('msg').textContent=t;
+const device=localStorage.getItem('ioguard-device');
+const el=(tag,cls,text)=>{const e=document.createElement(tag);if(cls)e.className=cls;if(text!=null)e.textContent=text;return e};
+const when=t=>new Date(t).toLocaleString([],{month:'short',day:'numeric',hour:'numeric',minute:'2-digit'});
+const provName=p=>({gemini:'Gemini'})[p]||p;
+const mins=t=>Math.max(1,Math.round((new Date(t)-Date.now())/60000));
+function holdToDelete(btn,fn){
+  let t;const stop=()=>{clearTimeout(t);btn.classList.remove('holding')};
+  btn.onpointerdown=e=>{e.preventDefault();btn.classList.add('holding');t=setTimeout(()=>{stop();fn()},700)};
+  btn.onpointerup=btn.onpointerleave=btn.onpointercancel=stop;
+  btn.onclick=()=>{if(!btn.classList.contains('holding'))say('Hold the button to delete.')};
+}
+function notLinked(e){if(/not linked|not set up/i.test(e.message)){$('app').hidden=true;$('unlinked').hidden=false;return true}return false}
+
+async function drawKeys(){
+  const keys=await rpc('ik_keys',{p_device:device});const box=$('keys');box.textContent='';
+  if(!keys.length)box.append(el('div','card muted','No keys yet. Add one below.'));
+  keys.forEach(k=>{
+    const c=el('div','card'),r=el('div','row'),info=el('div','grow');
+    info.append(el('b',null,k.name),el('div','muted',provName(k.provider)+' · ends in '+k.hint),
+      el('small',null,k.last_used?'Last used '+when(k.last_used):'Not used yet'));
+    const ren=el('button','small','Rename'),del=el('button','small del deny','Delete');
+    ren.onclick=async()=>{const n=prompt('New name',k.name);if(!n||n===k.name)return;try{await rpc('ik_rename',{p_device:device,p_id:k.id,p_name:n});refresh()}catch(e){say(e.message)}};
+    holdToDelete(del,async()=>{try{await rpc('ik_delete',{p_device:device,p_id:k.id});say('Deleted '+k.name+'.');refresh()}catch(e){say(e.message)}});
+    const b=el('div','row');b.style.flexDirection='column';b.append(ren,del);
+    r.append(info,b);c.append(r);box.append(c);
+  });
+  if(!$('kname').value)$('kname').placeholder='Name, like IOKey '+(keys.length+1);
+}
+async function drawGrants(){
+  const g=await rpc('ik_grants',{p_device:device});const box=$('grants');box.textContent='';
+  if(!g.length)box.append(el('div','card muted','Nothing right now.'));
+  g.forEach(x=>{const c=el('div','card row'),i=el('div','grow');
+    i.append(el('b',null,x.label+' · '+x.key),el('div','muted','About '+mins(x.expires_at)+' min left'));
+    const s=el('button','small deny','Stop');s.onclick=async()=>{try{await rpc('ik_stop_grant',{p_device:device,p_id:x.id});refresh()}catch(e){say(e.message)}};
+    c.append(i,s);box.append(c)});
+}
+async function drawLinks(){
+  const l=await rpc('ik_links',{p_device:device});const box=$('links');box.textContent='';
+  l.forEach(x=>{const c=el('div','card row'),i=el('div','grow');
+    i.append(el('b',null,x.label),el('div','muted',x.last_used?'Last used '+when(x.last_used):'Not used yet'));
+    const d=el('button','small del deny','Remove');
+    holdToDelete(d,async()=>{try{await rpc('ik_link_delete',{p_device:device,p_id:x.id});say('Removed. That connector link no longer works.');refresh()}catch(e){say(e.message)}});
+    c.append(i,d);box.append(c)});
+  $('mklink').textContent=l.length?'Make another Claude link':'Connect Claude';
+}
+const words={pending:'Waiting',approved:'Allowed',used:'Allowed',done:'Done',denied:'Declined',expired:'No answer',failed:'Failed'};
+async function drawLog(){
+  const l=await rpc('ik_log',{p_device:device});const box=$('log');box.textContent='';
+  if(!l.length){box.append(el('span','muted','Nothing yet.'));return}
+  l.forEach(x=>{const d=el('div','log'),top=el('div','row'),st=el('span',/denied|failed|expired/.test(x.status)?'bad':x.status==='done'?'ok':'',words[x.status]||x.status);
+    top.append(el('b','grow',x.label+' used '+x.key),st);
+    d.append(top,el('div','muted',x.purpose),el('small',null,when(x.created_at)+(x.mode==='hour'?' · allowed for 1 hour':'')+(x.note?' · '+x.note:'')));box.append(d)});
+}
+let shown='';
+async function drawAsks(){
+  const a=await rpc('ik_pending',{p_device:device});const ids=a.map(x=>x.id).join();
+  if(ids===shown)return;const fresh=a.some(x=>!shown.includes(x.id));shown=ids;
+  const box=$('asks');box.textContent='';
+  a.forEach(x=>{
+    const c=el('div','card ask');
+    c.append(el('b',null,x.label+' wants to use '+x.key+' to call '+provName(x.provider)+'.'),
+      el('div','muted','Who: '+(x.app===x.label?x.app:x.app+' ('+x.label+')')),el('div','muted','For: '+x.purpose));
+    if(x.preview)c.append(el('pre',null,x.preview));
+    const b=el('div','btns'),once=el('button','main','Allow once'),hour=el('button',null,'Allow for 1 hour'),no=el('button','deny','Decline');
+    const go=async ch=>{[once,hour,no].forEach(y=>y.disabled=true);try{const r=await rpc('ik_answer',{p_device:device,p_id:x.id,p_choice:ch});say(r==='approved'?(ch==='hour'?'Allowed for 1 hour.':'Allowed once.'):'Declined.')}catch(e){say(e.message)}shown='';refresh()};
+    once.onclick=()=>go('once');hour.onclick=()=>go('hour');no.onclick=()=>go('deny');
+    b.append(once,hour,no);c.append(b);box.append(c);
+  });
+  if(fresh&&a.length){navigator.vibrate?.(200);document.title='('+a.length+') IOKeys'}else if(!a.length)document.title='IOKeys';
+}
+async function refresh(){
+  try{await Promise.all([drawAsks(),drawKeys(),drawGrants(),drawLinks(),drawLog()]);$('app').hidden=false;$('unlinked').hidden=true}
+  catch(e){if(!notLinked(e))say(e.message)}
+}
+$('ksave').onclick=async()=>{
+  const btn=$('ksave');btn.disabled=true;
+  try{await rpc('ik_add',{p_device:device,p_name:$('kname').value||$('kname').placeholder.replace('Name, like ',''),p_provider:$('kprov').value,p_secret:$('ksecret').value});
+    $('ksecret').value='';$('kname').value='';$('addbox').open=false;say('Key saved and locked.');refresh()}
+  catch(e){say(e.message)}
+  btn.disabled=false;
+};
+$('mklink').onclick=async()=>{
+  const label=prompt('Name this Claude link','Claude');if(label===null)return;
+  try{const t=await rpc('ik_link_new',{p_device:device,p_label:label||'Claude'});$('linkurl').textContent=MCP+t;$('newlink').hidden=false;$('mklink').hidden=true;drawLinks()}
+  catch(e){say(e.message)}
+};
+$('copy').onclick=async()=>{try{await navigator.clipboard.writeText($('linkurl').textContent);say('Copied.')}catch{say('Select the link and copy it.')}};
+$('hidelink').onclick=()=>{$('linkurl').textContent='';$('newlink').hidden=true;$('mklink').hidden=false};
+async function poll(){
+  if(!document.hidden&&!$('app').hidden)try{await drawAsks()}catch(e){}
+  setTimeout(poll,2500);
+}
+let slow=0;
+setInterval(()=>{if(!document.hidden&&!$('app').hidden&&++slow%6===0){drawLog().catch(()=>{});drawGrants().catch(()=>{})}},5000);
+document.addEventListener('visibilitychange',()=>{if(!document.hidden&&device)refresh()});
+if(!device){$('unlinked').hidden=false}else{refresh().then(poll)}
+</script>
+</body>
+</html>

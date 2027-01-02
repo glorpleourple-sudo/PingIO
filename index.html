@@ -278,7 +278,7 @@ dialog textarea{display:block;width:100%;margin-top:4px;padding:8px 10px;backgro
 <div id="amsg" role="status"></div></section>
 <h3>Profile</h3><section>
 <label>Your name<input id="name" maxlength="30" placeholder="Add your name"></label>
-<label>Access code<input id="code" type="password" autocomplete="off" placeholder="Required"></label></section>
+<label>Access code<input id="code" type="password" autocomplete="off" placeholder="Only for link checks"></label></section>
 <h3>Chat</h3><section>
 <label>Reply length<select id="len"><option value="short">Short</option><option value="normal" selected>Normal</option><option value="detailed">Detailed</option></select></label>
 <label>Language<select id="lang"><option value="en">English</option><option value="es">Español</option><option value="fr">Français</option><option value="pt">Português</option></select></label></section>
@@ -296,8 +296,10 @@ dialog textarea{display:block;width:100%;margin-top:4px;padding:8px 10px;backgro
 const FUNCTION_URL='https://vqwylqwnzlfmvubypovk.supabase.co/functions/v1/chat';
 async function gemini(input,opts={}){
   const messages=typeof input==='string'?[{role:'user',content:input}]:input;
-  const res=await fetch(FUNCTION_URL,{method:'POST',signal:opts.signal,headers:{'Content-Type':'application/json','x-passcode':data.code||''},body:JSON.stringify({messages})});
-  if(!res.ok)throw{code:res.status===429?'rate_limited':res.status===401?'not_granted':'failed'};
+  // Gemini runs through IOKeys: the key stays in Supabase and you allow its use on your phone.
+  const res=await fetch(FUNCTION_URL,{method:'POST',signal:opts.signal,headers:{'Content-Type':'application/json','x-io-session':data.session||''},body:JSON.stringify({messages})});
+  if(!res.ok)throw{code:res.status===429?'rate_limited':res.status===401?'signin':res.status===409?'nokey':'failed'};
+  let waited=false;
   const reader=res.body.getReader(),dec=new TextDecoder();let buf='',text='';
   for(;;){
     const{done,value}=await reader.read();
@@ -305,13 +307,16 @@ async function gemini(input,opts={}){
     const lines=buf.split('\n');buf=lines.pop();
     for(const line of lines){
       if(!line.startsWith('data:'))continue;
-      const parts=JSON.parse(line.slice(5)).candidates?.[0]?.content?.parts||[];
+      const obj=JSON.parse(line.slice(5));
+      if(obj.iokeys==='waiting'){waited=true;opts.onText?.({text:'Waiting for you to allow this in IOKeys on your phone…'});continue}
+      if(obj.iokeys)throw{code:obj.iokeys,reset:waited};
+      const parts=obj.candidates?.[0]?.content?.parts||[];
       const add=parts.filter(p=>!p.thought).map(p=>p.text||'').join('');
       if(add){text+=add;opts.onText?.({text})}
     }
     if(done)break;
   }
-  if(!text)throw{code:'failed'};
+  if(!text)throw{code:'failed',reset:waited};
   return{text};
 }
 const jobs=new Map();
@@ -543,6 +548,7 @@ drawPin();lock();
 const rpc=async(name,body)=>{const r=await fetch('https://vqwylqwnzlfmvubypovk.supabase.co/rest/v1/rpc/'+name,{method:'POST',headers:{apikey:'sb_publishable_bwD5tkjr08Xke47yWMSsLg_8sZpc5e6','Content-Type':'application/json'},body:JSON.stringify(body)});const t=await r.text(),d=t?JSON.parse(t):null;if(!r.ok)throw new Error(d?.message||'Request failed');return d};
 let round=0,linkCode='';
 function drawAccount(msg){
+  if(data.account&&!data.session)delete data.account;
   const on=!!data.account;$('email').hidden=$('signup').hidden=$('signin').hidden=on;$('signout').hidden=!on;
   $('amsg').textContent=msg||(on?'Signed in as '+data.account:'');
 }
@@ -552,9 +558,9 @@ async function wait(mine,check){
 $('signup').onclick=async()=>{
   const mine=++round,mail=$('email').value.trim().toLowerCase();drawAccount('Creating your account…');
   try{
-    linkCode='ioguard:link:'+await rpc('io_signup',{p_email:mail});if(mine!==round)return;
-    $('amsg').textContent='Open IOGuard and link this email within 5 minutes.';
-    await wait(mine,async()=>{if(!await rpc('io_linked',{p_code:linkCode.slice(13)}))return false;data.account=mail;save();drawAccount();return true});
+    const su=await rpc('io_signup',{p_email:mail});if(mine!==round)return;linkCode=su.secret;
+    $('amsg').textContent='Link code: '+su.code+'. Open IOGuard, enter your email and this code within 5 minutes. Then tap Sign in.';
+    await wait(mine,async()=>{if(!await rpc('io_linked',{p_code:linkCode}))return false;drawAccount('Linked. Now tap Sign in and approve it in IOGuard.');return true});
   }catch(e){if(mine===round)drawAccount(e.message)}
 };
 $('signin').onclick=async()=>{
@@ -563,10 +569,10 @@ $('signin').onclick=async()=>{
     const q=await rpc('io_request',{p_email:mail,p_info:/Mobi/.test(navigator.userAgent)?'A phone':'A computer'});if(mine!==round)return;
     $('amsg').textContent='Open IOGuard and tap '+q.num;
     await wait(mine,async()=>{const st=await rpc('io_status',{p_id:q.id,p_secret:q.secret});if(st==='pending')return false;
-      if(st==='approved'){data.account=mail;save();drawAccount()}else drawAccount(st==='denied'?'Sign in was declined.':'The request expired. Try again.');return true});
+      if(st==='approved'){data.session=await rpc('io_session',{p_id:q.id,p_secret:q.secret});data.account=mail;save();drawAccount()}else drawAccount(st==='denied'?'Sign in was declined.':'The request expired. Try again.');return true});
   }catch(e){if(mine===round)drawAccount(e.message)}
 };
-$('signout').onclick=()=>{round++;delete data.account;save();drawAccount()};
+$('signout').onclick=()=>{round++;const t=data.session;if(t)rpc('io_signout',{p_token:t}).catch(()=>{});delete data.account;delete data.session;save();drawAccount()};
 $('email').onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();$('signin').click()}};
 drawAccount();
 function decorate(d,m){
@@ -793,8 +799,9 @@ async function respond(c,from){
     show(final,false);
   }catch(e){
     if(jobs.get(c)===job){
+      if(e.reset){reply='';steps=[]}
       if(e.text)show(e.text,false);else bubble(out,steps,'',false);
-      const problem=(e.code==='rate_limited'?'Too many messages right now. Wait a minute, then try again.':e.code==='not_granted'?'Wrong access code. Enter it in Settings, then send again.':'The reply failed. Send your message again.');
+      const problem=({rate_limited:'Too many messages right now. Wait a minute, then try again.',signin:'Sign in with IOGuard in Settings, then send again.',nokey:'Add your Gemini key in IOKeys, then send again.',denied:'You declined this in IOKeys.',expired:'No answer came from IOKeys in time. Open IOKeys on your phone, then send again.',badkey:'Gemini turned down the key saved in IOKeys. Check it in IOKeys.'})[e.code]||'The reply failed. Send your message again.';
       job.failed=true;
       if(!reply){reply=problem;paint(out.querySelector(':scope>.body')||out,problem)}
     }
