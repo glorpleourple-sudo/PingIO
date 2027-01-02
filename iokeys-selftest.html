@@ -1,0 +1,18 @@
+<!doctype html><meta charset="utf-8"><title>IOKeys self test</title>
+<body style="background:#111;color:#eee;font:14px monospace">
+<button id="a">Basics</button> <button id="b">Ask Gemini</button>
+<pre id="o"></pre>
+<script>
+// Temporary test page for the IOKeys MCP function. The link token comes from the URL hash, never from this file.
+const U='https://vqwylqwnzlfmvubypovk.supabase.co/functions/v1/iokeys-mcp/'+location.hash.slice(1);
+const o=document.getElementById('o'),log=t=>o.textContent+=t+'\n';
+const call=async(body)=>{const r=await fetch(U,{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify(body)});return r.status+' '+await r.text()};
+document.getElementById('a').onclick=async()=>{
+  log('init: '+await call({jsonrpc:'2.0',id:1,method:'initialize',params:{protocolVersion:'2025-06-18',capabilities:{},clientInfo:{name:'t',version:'1'}}}));
+  log('notify: '+await call({jsonrpc:'2.0',method:'notifications/initialized'}));
+  log('tools: '+(await call({jsonrpc:'2.0',id:2,method:'tools/list'})).slice(0,120));
+  log('list_keys: '+await call({jsonrpc:'2.0',id:3,method:'tools/call',params:{name:'list_keys',arguments:{}}}));
+  const bad=await fetch(U.slice(0,-1)+'0',{method:'POST',headers:{'content-type':'application/json'},body:'{}'});log('bad token: '+bad.status);
+};
+document.getElementById('b').onclick=async()=>{log('asking...');log('ask: '+await call({jsonrpc:'2.0',id:4,method:'tools/call',params:{name:'ask_gemini',arguments:{prompt:'Say hi',reason:'Self test'}}}))};
+</script>
