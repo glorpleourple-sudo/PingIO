@@ -145,7 +145,7 @@ async function drawLog(){
   const l=await rpc('ik_log',{p_device:device});const box=$('log');box.textContent='';
   if(!l.length){box.append(el('span','muted','Nothing yet.'));return}
   l.forEach(x=>{const d=el('div','log'),top=el('div','row'),st=el('span',/denied|failed|expired/.test(x.status)?'bad':x.status==='done'?'ok':'',words[x.status]||x.status);
-    top.append(el('b','grow',x.label+' used '+x.key),st);
+    top.append(el('b','grow',(x.app||x.label)+(/done|used|approved/.test(x.status)?' used ':' asked to use ')+x.key),st);
     d.append(top,el('div','muted',x.purpose),el('small',null,when(x.created_at)+(x.mode==='hour'?' · allowed for 1 hour':'')+(x.note?' · '+x.note:'')));box.append(d)});
 }
 let shown='';
@@ -155,7 +155,7 @@ async function drawAsks(){
   const box=$('asks');box.textContent='';
   a.forEach(x=>{
     const c=el('div','card ask');
-    c.append(el('b',null,x.label+' wants to use '+x.key+' to call '+provName(x.provider)+'.'),
+    c.append(el('b',null,(x.app||x.label)+' wants to use '+x.key+' to call '+provName(x.provider)+'.'),
       el('div','muted','Who: '+(x.app===x.label?x.app:x.app+' ('+x.label+')')),el('div','muted','For: '+x.purpose));
     if(x.preview)c.append(el('pre',null,x.preview));
     const b=el('div','btns'),once=el('button','main','Allow once'),hour=el('button',null,'Allow for 1 hour'),no=el('button','deny','Decline');

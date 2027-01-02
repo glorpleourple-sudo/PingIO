@@ -297,9 +297,9 @@ const FUNCTION_URL='https://vqwylqwnzlfmvubypovk.supabase.co/functions/v1/chat';
 async function gemini(input,opts={}){
   const messages=typeof input==='string'?[{role:'user',content:input}]:input;
   // Gemini runs through IOKeys: the key stays in Supabase and you allow its use on your phone.
-  const res=await fetch(FUNCTION_URL,{method:'POST',signal:opts.signal,headers:{'Content-Type':'application/json','x-io-session':data.session||''},body:JSON.stringify({messages})});
+  const res=await fetch(FUNCTION_URL,{method:'POST',signal:opts.signal,headers:{'Content-Type':'application/json','x-io-session':data.session||'',...(opts.cont?{'x-io-continue':opts.cont}:{})},body:JSON.stringify({messages})});
   if(!res.ok)throw{code:res.status===429?'rate_limited':res.status===401?'signin':res.status===409?'nokey':'failed'};
-  let waited=false;
+  let waited=false,use=null;
   const reader=res.body.getReader(),dec=new TextDecoder();let buf='',text='';
   for(;;){
     const{done,value}=await reader.read();
@@ -308,6 +308,7 @@ async function gemini(input,opts={}){
     for(const line of lines){
       if(!line.startsWith('data:'))continue;
       const obj=JSON.parse(line.slice(5));
+      if(obj.iokeys?.use){use=obj.iokeys.use;continue}
       if(obj.iokeys==='waiting'){waited=true;opts.onText?.({text:'Waiting for you to allow this in IOKeys on your phone…'});continue}
       if(obj.iokeys)throw{code:obj.iokeys,reset:waited};
       const parts=obj.candidates?.[0]?.content?.parts||[];
@@ -317,7 +318,7 @@ async function gemini(input,opts={}){
     if(done)break;
   }
   if(!text)throw{code:'failed',reset:waited};
-  return{text};
+  return{text,use};
 }
 const jobs=new Map();
 const $=id=>document.getElementById(id),log=$('log'),box=$('box'),send=$('send');
@@ -752,12 +753,11 @@ function grow(){box.style.height='auto';box.style.height=box.scrollHeight+'px';s
 function chip(){$('chip').style.display=file?'block':'none';$('chip').textContent=file?'Attached: '+file.name+' (tap to remove)':'';if(file?.image)$('chip').append(picture(file.image));sync()}
 function stop(c=chat){const j=jobs.get(c);if(!j)return;j.ctrl.abort();jobs.delete(c);if(flush(c)&&c===chat)render();save();list();sync()}
 function narrow(){if(innerWidth<=700)document.body.classList.add('closed')}
-async function nameChat(c){
-  try{
-    const r=await sample('Write a 2 to 5 word title for a chat that starts with the message below. Reply with the title only, no quotes or punctuation.\n\n'+c.msgs[0].content.slice(0,600),{modelTier:'quick'});
-    const t=r.text.trim().split('\n')[0].replace(/^["'#*\s]+|["'.*\s]+$/g,'').slice(0,40);
-    if(t&&data.chats.includes(c)){c.title=t;save();list()}
-  }catch(e){}
+function nameChat(c){
+  // Made from the first words, so naming a chat never needs a Gemini call (or an IOKeys prompt).
+  const words=(c.msgs[0].show||c.msgs[0].content).replace(/\s+/g,' ').trim().split(' ').slice(0,6).join(' ');
+  const t=words.replace(/^["'#*\s]+|["'.,!?*\s]+$/g,'').slice(0,40);
+  if(t&&data.chats.includes(c)){c.title=t;save();list()}
 }
 async function ask(){
   if(!navigator.onLine){add('error','You are offline. Your saved chats still work. Send again when you are connected.');return}
@@ -791,7 +791,7 @@ async function respond(c,from){
     if(want&&jobs.get(c)===job){
       const extra='\n\n(What you asked to check:'+want+'\nAnswer now without checking again.)';
       const again=input.map((m,i)=>i===input.length-1?{...m,content:m.content+extra}:m);
-      final=(await sample(again,{signal:mine.signal,cache:false,onText:({text})=>show(text)})).text;
+      final=(await sample(again,{signal:mine.signal,cache:false,cont:r.use,onText:({text})=>show(text)})).text;
     }
     const end=parse(final);
     const to=final.match(/^\(Reply to:[ \t]*#?(\d+)\)/m);if(to&&asked[to[1]-1])job.quote=(asked[to[1]-1].show??asked[to[1]-1].content).replace(/\s+/g,' ').slice(0,80);
@@ -859,7 +859,7 @@ function finish(clean){
   box.value=join(head,v.after);$('wave').hidden=true;
   box.hidden=false;$('ghost').hidden=true;$('mic').classList.remove('on');$('mic').setAttribute('aria-label','Voice typing');$('mic').querySelector('use').setAttribute('href','#mici');
   box.setSelectionRange(head.length,head.length);grow();sync();
-  if(clean===true&&spoken&&sample){const job=tidy(v.before,spoken,v.after);tidying=job;job.then(()=>{if(tidying===job)tidying=null})}
+  // Dictation is kept as spoken (with spoken punctuation), so it never asks IOKeys for Gemini.
 }
 if(Speech){$('mic').hidden=false;$('mic').onclick=()=>voice?finish(true):listen();box.addEventListener('input',()=>$('undo').hidden=true)}
 $('form').onsubmit=e=>{e.preventDefault();
